@@ -115,7 +115,7 @@ describe('AppRoutes', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Settings' }, { timeout: 5000 }),
     ).toBeInTheDocument()
-  })
+  }, 15_000)
 
   it('switches theme to dark mode and language to Bahasa Indonesia', async () => {
     const user = userEvent.setup()

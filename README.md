@@ -7,16 +7,16 @@ Vehicle maintenance management platform for tracking vehicles, odometer logs, co
 - **Data reliability first:** All maintenance, odometer trend, and expense calculations run deterministically in TypeScript.
 - **User-controlled schedules:** AutoSense never invents manufacturer maintenance intervals.
 - **Vehicle-agnostic:** Works with any vehicle make, model, year, or custom component schedule.
-- **Incremental delivery:** Built in testable phases; AI assistance is deferred until Phase 4.
+- **Incremental delivery:** Built in testable phases; AI assists with structured data entry and receipt extraction behind secure server-side Edge Functions, always requiring user confirmation before saving.
 
-## Tech Stack (Phases 0–3)
+## Tech Stack (Phases 0–4)
 
 - React + TypeScript + Vite (with route-level code splitting and React Error Boundary)
 - Tailwind CSS v4 (Light / Dark / System themes) + shadcn/ui component conventions + Lucide icons
 - English & Bahasa Indonesia localization (`EN` / `ID`)
 - Recharts (maintenance status breakdown, odometer progression, monthly spend, and category share charts)
 - React Router
-- Supabase (PostgreSQL, Auth, Row Level Security, Private Receipts Storage) + TanStack Query
+- Supabase (PostgreSQL, Auth, Row Level Security, Private Receipts Storage, Edge Functions for Phase 4 AI) + TanStack Query
 - Zod + React Hook Form + date-fns
 - Vitest + React Testing Library
 
@@ -75,4 +75,5 @@ supabase/           # Versioned PostgreSQL migrations and RLS setup
 
 - [Project Master Plan](docs/PROJECT_MASTER_PLAN.md)
 - [ADR-001: Foundation, Schema & Rules](docs/ADR-001-foundation-and-schema.md)
-- [Supabase Setup & Migrations](supabase/README.md)
+- [ADR-002: Phase 4 AI Integration](docs/ADR-002-phase4-ai-integration.md)
+- [Supabase Setup, Migrations & Edge Functions](supabase/README.md)

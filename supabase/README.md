@@ -29,3 +29,23 @@ In **Authentication → URL Configuration**:
 Create two test accounts and confirm:
 - User A can create, view, edit, and delete their own vehicles and odometer readings.
 - User B sees zero of User A's vehicles and cannot read, update, or delete User A's records by ID.
+
+## 5. Deploy Phase 4 AI Edge Functions (Optional AI Features)
+Smart Service Entry and Receipt Extraction run exclusively on Supabase Edge Functions so your LLM API key never touches the browser.
+
+1. Set **one** provider API key in Supabase Edge Function secrets (Gemini supports both text and JPEG/PNG/WebP/PDF receipts natively):
+   ```bash
+   # Option A — Google Gemini (recommended; supports images & PDF receipts)
+   npx supabase secrets set GEMINI_API_KEY="your-gemini-api-key"
+
+   # Option B — OpenAI or OpenAI-compatible provider (images + text)
+   npx supabase secrets set OPENAI_API_KEY="your-openai-api-key"
+   # Optional overrides:
+   # npx supabase secrets set AI_BASE_URL="https://api.openai.com/v1" AI_MODEL="gpt-4o-mini"
+   ```
+2. Deploy both Edge Functions to your linked project (each function validates the caller's Supabase session directly against Supabase Auth):
+   ```bash
+   npx supabase functions deploy ai-smart-service-entry --no-verify-jwt
+   npx supabase functions deploy ai-extract-receipt --no-verify-jwt
+   ```
+3. All manual maintenance, schedule, odometer, receipt upload, and expense features continue to work with zero AI configuration.

@@ -9,6 +9,7 @@ import {
   Plus,
   Receipt,
   RefreshCw,
+  Sparkles,
   Wrench,
 } from 'lucide-react'
 import { EmptyState } from '@/components/layout/EmptyState'
@@ -17,6 +18,7 @@ import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { SmartServiceEntryDialog } from '@/features/ai/SmartServiceEntryDialog'
 import { MaintenanceStatusChart } from '@/features/dashboard/MaintenanceStatusChart'
 import { OdometerTrendChart } from '@/features/dashboard/OdometerTrendChart'
 import { MonthlySpendChart } from '@/features/expenses/ExpenseCharts'
@@ -75,6 +77,7 @@ export function DashboardPage() {
   const [addVehicleOpen, setAddVehicleOpen] = useState(false)
   const [odometerModalOpen, setOdometerModalOpen] = useState(false)
   const [recordDialogOpen, setRecordDialogOpen] = useState(false)
+  const [smartEntryOpen, setSmartEntryOpen] = useState(false)
   const [presetSchedule, setPresetSchedule] = useState<MaintenanceSchedule | null>(null)
 
   const latestReading = getLatestOdometerReading(readings)
@@ -215,6 +218,10 @@ export function DashboardPage() {
             <Button variant="outline" onClick={() => setOdometerModalOpen(true)}>
               <Gauge className="h-4 w-4" aria-hidden="true" />
               {t.dashboard.updateOdometer}
+            </Button>
+            <Button variant="outline" onClick={() => setSmartEntryOpen(true)}>
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              {t.ai.smartEntryBtn}
             </Button>
             <Button
               onClick={() => {
@@ -491,6 +498,15 @@ export function DashboardPage() {
         defaultCurrency={defaultCurrency}
         presetSchedule={presetSchedule}
         onSubmit={handleLogService}
+      />
+
+      <SmartServiceEntryDialog
+        open={smartEntryOpen}
+        onClose={() => setSmartEntryOpen(false)}
+        schedules={schedules}
+        existingReadings={readings}
+        defaultCurrency={defaultCurrency}
+        onConfirmSave={handleLogService}
       />
     </div>
   )

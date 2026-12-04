@@ -11,7 +11,9 @@ import {
   Play,
   Plus,
   RefreshCw,
+  ScanLine,
   Search,
+  Sparkles,
   Trash2,
   Wrench,
   X,
@@ -25,6 +27,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { ReceiptExtractionDialog } from '@/features/ai/ReceiptExtractionDialog'
+import { SmartServiceEntryDialog } from '@/features/ai/SmartServiceEntryDialog'
 import { getReceiptSignedUrl } from '@/features/maintenance/api'
 import { MAINTENANCE_CATEGORIES } from '@/features/maintenance/constants'
 import {
@@ -117,6 +121,9 @@ export function MaintenancePage() {
   const [editingRecord, setEditingRecord] = useState<MaintenanceRecord | null>(null)
   const [presetSchedule, setPresetSchedule] = useState<MaintenanceSchedule | null>(null)
   const [deletingRecord, setDeletingRecord] = useState<MaintenanceRecord | null>(null)
+
+  const [smartEntryOpen, setSmartEntryOpen] = useState(false)
+  const [receiptExtractionOpen, setReceiptExtractionOpen] = useState(false)
 
   const [actionError, setActionError] = useState<string | null>(null)
   const [openingReceiptId, setOpeningReceiptId] = useState<string | null>(null)
@@ -268,6 +275,17 @@ export function MaintenancePage() {
     }
   }
 
+  const handleCreateRecordFromAi = async (payload: {
+    values: MaintenanceRecordFormValues
+    receiptFile: File | null
+    removeExistingReceipt: boolean
+  }) => {
+    await createRecord.mutateAsync({
+      values: payload.values,
+      receiptFile: payload.receiptFile,
+    })
+  }
+
   const handleDeleteRecord = async () => {
     if (!deletingRecord) return
     setActionError(null)
@@ -320,6 +338,14 @@ export function MaintenancePage() {
         description={`${formatVehicleTitle(activeVehicle)} · ${t.maintenance.currentOdometerPrefix} ${formatOdometer(latestReading?.odometerKm, language)}`}
         actions={
           <>
+            <Button variant="outline" onClick={() => setSmartEntryOpen(true)}>
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              {t.ai.smartEntryBtn}
+            </Button>
+            <Button variant="outline" onClick={() => setReceiptExtractionOpen(true)}>
+              <ScanLine className="h-4 w-4" aria-hidden="true" />
+              {t.ai.scanReceiptBtn}
+            </Button>
             <Button variant="outline" onClick={openNewSchedule}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t.maintenance.addSchedule}
@@ -958,6 +984,24 @@ export function MaintenancePage() {
         editingRecord={editingRecord}
         presetSchedule={presetSchedule}
         onSubmit={handleSaveRecord}
+      />
+
+      <SmartServiceEntryDialog
+        open={smartEntryOpen}
+        onClose={() => setSmartEntryOpen(false)}
+        schedules={schedules}
+        existingReadings={readings}
+        defaultCurrency={profile?.defaultCurrency ?? 'USD'}
+        onConfirmSave={handleCreateRecordFromAi}
+      />
+
+      <ReceiptExtractionDialog
+        open={receiptExtractionOpen}
+        onClose={() => setReceiptExtractionOpen(false)}
+        schedules={schedules}
+        existingReadings={readings}
+        defaultCurrency={profile?.defaultCurrency ?? 'USD'}
+        onConfirmSaveItem={handleCreateRecordFromAi}
       />
 
       <Dialog
