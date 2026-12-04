@@ -214,16 +214,25 @@ export function DashboardPage() {
             : t.dashboard.activeVehicleOverview
         }
         actions={
-          <>
-            <Button variant="outline" onClick={() => setOdometerModalOpen(true)}>
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+            <Button
+              variant="outline"
+              className="w-full px-2.5 text-xs sm:w-auto sm:px-4 sm:text-sm"
+              onClick={() => setOdometerModalOpen(true)}
+            >
               <Gauge className="h-4 w-4" aria-hidden="true" />
               {t.dashboard.updateOdometer}
             </Button>
-            <Button variant="outline" onClick={() => setSmartEntryOpen(true)}>
+            <Button
+              variant="outline"
+              className="w-full px-2.5 text-xs sm:w-auto sm:px-4 sm:text-sm"
+              onClick={() => setSmartEntryOpen(true)}
+            >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
               {t.ai.smartEntryBtn}
             </Button>
             <Button
+              className="col-span-2 w-full px-2.5 text-xs sm:col-span-1 sm:w-auto sm:px-4 sm:text-sm"
               onClick={() => {
                 setPresetSchedule(null)
                 setRecordDialogOpen(true)
@@ -232,7 +241,7 @@ export function DashboardPage() {
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t.dashboard.logService}
             </Button>
-          </>
+          </div>
         }
       />
 

@@ -73,7 +73,7 @@ export function AppShell() {
   const { language, toggleLanguage, t } = useLanguage()
 
   return (
-    <div className="min-h-screen bg-background text-foreground lg:flex">
+    <div className="min-h-screen overflow-x-clip bg-background text-foreground lg:flex">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-sidebar-border lg:bg-sidebar">
         <div className="flex h-16 items-center gap-2.5 px-6">

@@ -337,24 +337,39 @@ export function MaintenancePage() {
         title={t.maintenance.title}
         description={`${formatVehicleTitle(activeVehicle)} · ${t.maintenance.currentOdometerPrefix} ${formatOdometer(latestReading?.odometerKm, language)}`}
         actions={
-          <>
-            <Button variant="outline" onClick={() => setSmartEntryOpen(true)}>
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+            <Button
+              variant="outline"
+              className="w-full px-2.5 text-xs sm:w-auto sm:px-4 sm:text-sm"
+              onClick={() => setSmartEntryOpen(true)}
+            >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
               {t.ai.smartEntryBtn}
             </Button>
-            <Button variant="outline" onClick={() => setReceiptExtractionOpen(true)}>
+            <Button
+              variant="outline"
+              className="w-full px-2.5 text-xs sm:w-auto sm:px-4 sm:text-sm"
+              onClick={() => setReceiptExtractionOpen(true)}
+            >
               <ScanLine className="h-4 w-4" aria-hidden="true" />
               {t.ai.scanReceiptBtn}
             </Button>
-            <Button variant="outline" onClick={openNewSchedule}>
+            <Button
+              variant="outline"
+              className="w-full px-2.5 text-xs sm:w-auto sm:px-4 sm:text-sm"
+              onClick={openNewSchedule}
+            >
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t.maintenance.addSchedule}
             </Button>
-            <Button onClick={openNewRecord}>
+            <Button
+              className="w-full px-2.5 text-xs sm:w-auto sm:px-4 sm:text-sm"
+              onClick={openNewRecord}
+            >
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t.maintenance.logService}
             </Button>
-          </>
+          </div>
         }
       />
 
