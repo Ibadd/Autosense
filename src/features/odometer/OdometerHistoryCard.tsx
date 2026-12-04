@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Gauge, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Gauge, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -28,7 +28,9 @@ interface OdometerHistoryCardProps {
 
 export function OdometerHistoryCard({ vehicleId, limit }: OdometerHistoryCardProps) {
   const { language, t } = useLanguage()
-  const { data: readings = [], isLoading, error } = useOdometerReadings(vehicleId)
+  const readingsQuery = useOdometerReadings(vehicleId)
+  const readings = readingsQuery.data ?? []
+  const { isLoading, error } = readingsQuery
   const createReading = useCreateOdometerReading(vehicleId)
   const updateReading = useUpdateOdometerReading(vehicleId)
   const deleteReading = useDeleteOdometerReading(vehicleId)
@@ -92,8 +94,15 @@ export function OdometerHistoryCard({ vehicleId, limit }: OdometerHistoryCardPro
 
         <CardContent>
           {error ? (
-            <Alert variant="destructive" className="mb-4">
-              {getErrorMessage(error, 'Failed to load odometer readings.')}
+            <Alert
+              variant="destructive"
+              className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <span>{getErrorMessage(error, 'Failed to load odometer readings.')}</span>
+              <Button variant="outline" size="sm" onClick={() => void readingsQuery.refetch()}>
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.common.retry}
+              </Button>
             </Alert>
           ) : null}
 
@@ -112,58 +121,105 @@ export function OdometerHistoryCard({ vehicleId, limit }: OdometerHistoryCardPro
               <p className="mt-1 max-w-sm text-xs text-muted-foreground">{t.odometer.emptyDesc}</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-border text-xs text-muted-foreground">
-                    <th className="pb-2 pr-4 font-medium">{t.odometer.date}</th>
-                    <th className="pb-2 pr-4 font-medium">{t.odometer.odometer}</th>
-                    <th className="pb-2 pr-4 font-medium">{t.odometer.source}</th>
-                    <th className="pb-2 pr-4 font-medium">{t.odometer.notes}</th>
-                    <th className="pb-2 text-right font-medium">{t.odometer.actions}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {visibleReadings.map((reading) => (
-                    <tr key={reading.id} className="align-middle">
-                      <td className="py-2.5 pr-4 whitespace-nowrap text-foreground">
-                        {formatDate(reading.readingDate, language)}
-                      </td>
-                      <td className="py-2.5 pr-4 whitespace-nowrap font-medium text-foreground">
-                        {formatOdometer(reading.odometerKm, language)}
-                      </td>
-                      <td className="py-2.5 pr-4 whitespace-nowrap">
+            <>
+              {/* Mobile stacked cards */}
+              <div className="divide-y divide-border md:hidden">
+                {visibleReadings.map((reading) => (
+                  <div
+                    key={reading.id}
+                    className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-foreground">
+                          {formatOdometer(reading.odometerKm, language)}
+                        </span>
                         <Badge variant="secondary">{reading.source.replace('_', ' ')}</Badge>
-                      </td>
-                      <td className="py-2.5 pr-4 text-muted-foreground">
-                        {reading.notes ?? '—'}
-                      </td>
-                      <td className="py-2.5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`${t.common.edit} ${formatDate(reading.readingDate, language)}`}
-                            onClick={() => openEdit(reading)}
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`${t.common.delete} ${formatDate(reading.readingDate, language)}`}
-                            disabled={deletingId === reading.id}
-                            onClick={() => handleDelete(reading.id)}
-                          >
-                            <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                          </Button>
-                        </div>
-                      </td>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDate(reading.readingDate, language)}
+                      </p>
+                      {reading.notes ? (
+                        <p className="text-xs text-muted-foreground">{reading.notes}</p>
+                      ) : null}
+                    </div>
+                    <div className="inline-flex shrink-0 items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`${t.common.edit} ${formatDate(reading.readingDate, language)}`}
+                        onClick={() => openEdit(reading)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`${t.common.delete} ${formatDate(reading.readingDate, language)}`}
+                        disabled={deletingId === reading.id}
+                        onClick={() => handleDelete(reading.id)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-xs text-muted-foreground">
+                      <th className="pb-2 pr-4 font-medium">{t.odometer.date}</th>
+                      <th className="pb-2 pr-4 font-medium">{t.odometer.odometer}</th>
+                      <th className="pb-2 pr-4 font-medium">{t.odometer.source}</th>
+                      <th className="pb-2 pr-4 font-medium">{t.odometer.notes}</th>
+                      <th className="pb-2 text-right font-medium">{t.odometer.actions}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {visibleReadings.map((reading) => (
+                      <tr key={reading.id} className="align-middle">
+                        <td className="py-2.5 pr-4 whitespace-nowrap text-foreground">
+                          {formatDate(reading.readingDate, language)}
+                        </td>
+                        <td className="py-2.5 pr-4 whitespace-nowrap font-medium text-foreground">
+                          {formatOdometer(reading.odometerKm, language)}
+                        </td>
+                        <td className="py-2.5 pr-4 whitespace-nowrap">
+                          <Badge variant="secondary">{reading.source.replace('_', ' ')}</Badge>
+                        </td>
+                        <td className="py-2.5 pr-4 text-muted-foreground">
+                          {reading.notes ?? '—'}
+                        </td>
+                        <td className="py-2.5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`${t.common.edit} ${formatDate(reading.readingDate, language)}`}
+                              onClick={() => openEdit(reading)}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`${t.common.delete} ${formatDate(reading.readingDate, language)}`}
+                              disabled={deletingId === reading.id}
+                              onClick={() => handleDelete(reading.id)}
+                            >
+                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

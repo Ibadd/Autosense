@@ -10,9 +10,11 @@ import {
   Pencil,
   Play,
   Plus,
+  RefreshCw,
   Search,
   Trash2,
   Wrench,
+  X,
 } from 'lucide-react'
 import { EmptyState } from '@/components/layout/EmptyState'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -48,6 +50,14 @@ import { getLatestOdometerReading } from '@/features/odometer/validation'
 import { useLanguage } from '@/features/preferences/useLanguage'
 import { useUserProfile } from '@/features/settings/hooks'
 import { useActiveVehicle } from '@/features/vehicles/useActiveVehicle'
+import {
+  filterMaintenanceRecords,
+  filterMaintenanceSchedules,
+  type RecordCompletionFilter,
+  type RecordReceiptFilter,
+  type RecordSortOrder,
+  type ScheduleStatusFilter,
+} from '@/lib/analytics'
 import { getErrorMessage } from '@/lib/errors'
 import {
   formatCurrency,
@@ -59,7 +69,6 @@ import { evaluateVehicleSchedules } from '@/lib/maintenance-engine'
 import type { MaintenanceRecord, MaintenanceSchedule } from '@/types/domain'
 
 type ActiveTab = 'schedules' | 'history'
-type ScheduleFilter = 'all' | 'attention' | 'up_to_date' | 'unknown' | 'inactive'
 
 export function MaintenancePage() {
   const { activeVehicle } = useActiveVehicle()
@@ -67,16 +76,12 @@ export function MaintenancePage() {
   const { language, t } = useLanguage()
   const vehicleId = activeVehicle?.id ?? null
 
-  const {
-    data: schedules = [],
-    isLoading: schedulesLoading,
-    error: schedulesError,
-  } = useMaintenanceSchedules(vehicleId)
-  const {
-    data: records = [],
-    isLoading: recordsLoading,
-    error: recordsError,
-  } = useMaintenanceRecords(vehicleId)
+  const schedulesQuery = useMaintenanceSchedules(vehicleId)
+  const recordsQuery = useMaintenanceRecords(vehicleId)
+  const schedules = useMemo(() => schedulesQuery.data ?? [], [schedulesQuery.data])
+  const records = useMemo(() => recordsQuery.data ?? [], [recordsQuery.data])
+  const { isLoading: schedulesLoading, error: schedulesError } = schedulesQuery
+  const { isLoading: recordsLoading, error: recordsError } = recordsQuery
   const { data: readings = [] } = useOdometerReadings(vehicleId)
 
   const createSchedule = useCreateMaintenanceSchedule(vehicleId ?? '')
@@ -89,9 +94,20 @@ export function MaintenancePage() {
   const deleteRecord = useDeleteMaintenanceRecord(vehicleId ?? '')
 
   const [tab, setTab] = useState<ActiveTab>('schedules')
-  const [scheduleFilter, setScheduleFilter] = useState<ScheduleFilter>('all')
+
+  // Schedule filters
+  const [scheduleFilter, setScheduleFilter] = useState<ScheduleStatusFilter>('all')
+  const [scheduleSearch, setScheduleSearch] = useState('')
+  const [scheduleCategory, setScheduleCategory] = useState('')
+
+  // History filters
   const [searchQuery, setSearchQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+  const [completionFilter, setCompletionFilter] = useState<RecordCompletionFilter>('all')
+  const [receiptFilter, setReceiptFilter] = useState<RecordReceiptFilter>('all')
+  const [sortBy, setSortBy] = useState<RecordSortOrder>('date_desc')
 
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false)
   const [editingSchedule, setEditingSchedule] = useState<MaintenanceSchedule | null>(null)
@@ -144,31 +160,56 @@ export function MaintenancePage() {
     return map
   }, [schedules])
 
-  const filteredSchedules = useMemo(() => {
-    return evaluation.items.filter((item) => {
-      if (scheduleFilter === 'all') return true
-      if (scheduleFilter === 'attention') {
-        return item.status === 'overdue' || item.status === 'due' || item.status === 'due_soon'
-      }
-      return item.status === scheduleFilter
-    })
-  }, [evaluation.items, scheduleFilter])
+  const filteredSchedules = useMemo(
+    () =>
+      filterMaintenanceSchedules(evaluation.items, {
+        status: scheduleFilter,
+        query: scheduleSearch,
+        category: scheduleCategory,
+      }),
+    [evaluation.items, scheduleFilter, scheduleSearch, scheduleCategory],
+  )
 
-  const filteredRecords = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase()
-    return records.filter((record) => {
-      if (categoryFilter && (record.category ?? '') !== categoryFilter) {
-        return false
-      }
-      if (!q) return true
-      return (
-        record.title.toLowerCase().includes(q) ||
-        (record.description?.toLowerCase().includes(q) ?? false) ||
-        (record.workshopName?.toLowerCase().includes(q) ?? false) ||
-        (record.notes?.toLowerCase().includes(q) ?? false)
-      )
-    })
-  }, [records, searchQuery, categoryFilter])
+  const filteredRecords = useMemo(
+    () =>
+      filterMaintenanceRecords(records, {
+        query: searchQuery,
+        category: categoryFilter,
+        dateFrom,
+        dateTo,
+        completion: completionFilter,
+        receipt: receiptFilter,
+        sortBy,
+      }),
+    [records, searchQuery, categoryFilter, dateFrom, dateTo, completionFilter, receiptFilter, sortBy],
+  )
+
+  const hasScheduleFilters =
+    scheduleFilter !== 'all' || scheduleSearch.trim() !== '' || scheduleCategory !== ''
+  const hasRecordFilters =
+    searchQuery.trim() !== '' ||
+    categoryFilter !== '' ||
+    dateFrom !== '' ||
+    dateTo !== '' ||
+    completionFilter !== 'all' ||
+    receiptFilter !== 'all' ||
+    sortBy !== 'date_desc'
+
+  const resetScheduleFilters = () => {
+    setScheduleFilter('all')
+    setScheduleSearch('')
+    setScheduleCategory('')
+  }
+
+  const resetRecordFilters = () => {
+    setSearchQuery('')
+    setCategoryFilter('')
+    setDateFrom('')
+    setDateTo('')
+    setCompletionFilter('all')
+    setReceiptFilter('all')
+    setSortBy('date_desc')
+  }
 
   if (!activeVehicle) {
     return (
@@ -292,9 +333,27 @@ export function MaintenancePage() {
       />
 
       {schedulesError || recordsError || actionError ? (
-        <Alert variant="destructive">
-          {actionError ??
-            getErrorMessage(schedulesError ?? recordsError, 'Failed to load maintenance data.')}
+        <Alert
+          variant="destructive"
+          className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>
+            {actionError ??
+              getErrorMessage(schedulesError ?? recordsError, 'Failed to load maintenance data.')}
+          </span>
+          {schedulesError || recordsError ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void schedulesQuery.refetch()
+                void recordsQuery.refetch()
+              }}
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              {t.common.retry}
+            </Button>
+          ) : null}
         </Alert>
       ) : null}
 
@@ -317,25 +376,64 @@ export function MaintenancePage() {
 
       {tab === 'schedules' ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                ['all', `${t.maintenance.filterAll} (${evaluation.counts.total})`],
-                ['attention', `${t.maintenance.filterAttention} (${attentionCount})`],
-                ['up_to_date', `${t.status.up_to_date} (${evaluation.counts.upToDate})`],
-                ['unknown', `${t.status.unknown} (${evaluation.counts.unknown})`],
-                ['inactive', `${t.status.inactive} (${evaluation.counts.inactive})`],
-              ] as const
-            ).map(([key, label]) => (
-              <Button
-                key={key}
-                variant={scheduleFilter === key ? 'secondary' : 'outline'}
-                size="sm"
-                onClick={() => setScheduleFilter(key)}
-              >
-                {label}
-              </Button>
-            ))}
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ['all', `${t.maintenance.filterAll} (${evaluation.counts.total})`],
+                  ['attention', `${t.maintenance.filterAttention} (${attentionCount})`],
+                  ['up_to_date', `${t.status.up_to_date} (${evaluation.counts.upToDate})`],
+                  ['unknown', `${t.status.unknown} (${evaluation.counts.unknown})`],
+                  ['inactive', `${t.status.inactive} (${evaluation.counts.inactive})`],
+                ] as const
+              ).map(([key, label]) => (
+                <Button
+                  key={key}
+                  variant={scheduleFilter === key ? 'secondary' : 'outline'}
+                  size="sm"
+                  onClick={() => setScheduleFilter(key)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+
+            {schedules.length > 0 ? (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="relative flex-1">
+                  <Search
+                    className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    aria-label={t.maintenance.searchSchedulesPlaceholder}
+                    className="pl-9"
+                    placeholder={t.maintenance.searchSchedulesPlaceholder}
+                    value={scheduleSearch}
+                    onChange={(event) => setScheduleSearch(event.target.value)}
+                  />
+                </div>
+                <Select
+                  aria-label={t.maintenance.categoryLabel}
+                  className="sm:w-48"
+                  value={scheduleCategory}
+                  onChange={(event) => setScheduleCategory(event.target.value)}
+                >
+                  <option value="">{t.maintenance.allCategories}</option>
+                  {MAINTENANCE_CATEGORIES.map((category) => (
+                    <option key={category} value={category}>
+                      {category}
+                    </option>
+                  ))}
+                </Select>
+                {hasScheduleFilters ? (
+                  <Button variant="ghost" size="sm" onClick={resetScheduleFilters}>
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t.common.clearFilters}
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           {schedulesLoading ? (
@@ -358,8 +456,13 @@ export function MaintenancePage() {
             />
           ) : filteredSchedules.length === 0 ? (
             <Card>
-              <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                {t.maintenance.noSchedulesMatch}
+              <CardContent className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground">
+                <span>{t.maintenance.noSchedulesMatch}</span>
+                {hasScheduleFilters ? (
+                  <Button variant="outline" size="sm" onClick={resetScheduleFilters}>
+                    {t.common.clearFilters}
+                  </Button>
+                ) : null}
               </CardContent>
             </Card>
           ) : (
@@ -370,8 +473,8 @@ export function MaintenancePage() {
                   <Card key={schedule.id} className="flex flex-col justify-between">
                     <CardHeader className="pb-3">
                       <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <CardTitle>{schedule.itemName}</CardTitle>
+                        <div className="min-w-0">
+                          <CardTitle className="truncate">{schedule.itemName}</CardTitle>
                           <CardDescription className="mt-1">
                             {schedule.category ?? t.common.uncategorized}
                             {schedule.scheduleSourceNote
@@ -384,7 +487,7 @@ export function MaintenancePage() {
                     </CardHeader>
 
                     <CardContent className="space-y-4">
-                      <div className="grid grid-cols-2 gap-3 rounded-md bg-muted/50 p-3 text-xs">
+                      <div className="grid grid-cols-1 gap-3 rounded-md bg-muted/50 p-3 text-xs sm:grid-cols-2">
                         <div>
                           <p className="text-muted-foreground">{t.maintenance.mileageInterval}</p>
                           <p className="mt-0.5 font-medium text-foreground">
@@ -511,33 +614,98 @@ export function MaintenancePage() {
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative flex-1">
-              <Search
-                className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-muted-foreground"
-                aria-hidden="true"
+          <div className="space-y-3 rounded-lg border border-border bg-card p-3">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="relative flex-1">
+                <Search
+                  className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  aria-label={t.maintenance.searchPlaceholder}
+                  className="pl-9"
+                  placeholder={t.maintenance.searchPlaceholder}
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                />
+              </div>
+              <Select
+                aria-label={t.maintenance.categoryLabel}
+                className="sm:w-48"
+                value={categoryFilter}
+                onChange={(event) => setCategoryFilter(event.target.value)}
+              >
+                <option value="">{t.maintenance.allCategories}</option>
+                {MAINTENANCE_CATEGORIES.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                aria-label={t.maintenance.sortNewest}
+                className="sm:w-44"
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value as RecordSortOrder)}
+              >
+                <option value="date_desc">{t.maintenance.sortNewest}</option>
+                <option value="date_asc">{t.maintenance.sortOldest}</option>
+                <option value="cost_desc">{t.maintenance.sortCostHigh}</option>
+                <option value="cost_asc">{t.maintenance.sortCostLow}</option>
+              </Select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <Input
+                type="date"
+                aria-label={t.maintenance.dateFromLabel}
+                title={t.maintenance.dateFromLabel}
+                value={dateFrom}
+                onChange={(event) => setDateFrom(event.target.value)}
               />
               <Input
-                aria-label={t.maintenance.searchPlaceholder}
-                className="pl-9"
-                placeholder={t.maintenance.searchPlaceholder}
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
+                type="date"
+                aria-label={t.maintenance.dateToLabel}
+                title={t.maintenance.dateToLabel}
+                value={dateTo}
+                onChange={(event) => setDateTo(event.target.value)}
               />
+              <Select
+                aria-label={t.maintenance.completionAll}
+                value={completionFilter}
+                onChange={(event) =>
+                  setCompletionFilter(event.target.value as RecordCompletionFilter)
+                }
+              >
+                <option value="all">{t.maintenance.completionAll}</option>
+                <option value="completed">{t.maintenance.completionCompleted}</option>
+                <option value="incomplete">{t.maintenance.completionIncomplete}</option>
+              </Select>
+              <Select
+                aria-label={t.maintenance.receiptAll}
+                value={receiptFilter}
+                onChange={(event) =>
+                  setReceiptFilter(event.target.value as RecordReceiptFilter)
+                }
+              >
+                <option value="all">{t.maintenance.receiptAll}</option>
+                <option value="with_receipt">{t.maintenance.receiptWith}</option>
+                <option value="without_receipt">{t.maintenance.receiptWithout}</option>
+              </Select>
             </div>
-            <Select
-              aria-label={t.maintenance.categoryLabel}
-              className="sm:w-52"
-              value={categoryFilter}
-              onChange={(event) => setCategoryFilter(event.target.value)}
-            >
-              <option value="">{t.maintenance.allCategories}</option>
-              {MAINTENANCE_CATEGORIES.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </Select>
+
+            {hasRecordFilters ? (
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>
+                  {t.common.showingPrefix} {filteredRecords.length} {t.common.ofWord}{' '}
+                  {records.length}
+                </span>
+                <Button variant="ghost" size="sm" onClick={resetRecordFilters}>
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.common.clearFilters}
+                </Button>
+              </div>
+            ) : null}
           </div>
 
           {recordsLoading ? (
@@ -556,14 +724,114 @@ export function MaintenancePage() {
             />
           ) : filteredRecords.length === 0 ? (
             <Card>
-              <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                {t.maintenance.noRecordsMatch}
+              <CardContent className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground">
+                <span>{t.maintenance.noRecordsMatch}</span>
+                {hasRecordFilters ? (
+                  <Button variant="outline" size="sm" onClick={resetRecordFilters}>
+                    {t.common.clearFilters}
+                  </Button>
+                ) : null}
               </CardContent>
             </Card>
           ) : (
             <Card>
               <CardContent className="pt-5">
-                <div className="overflow-x-auto">
+                {/* Mobile cards */}
+                <div className="divide-y divide-border md:hidden">
+                  {filteredRecords.map((record) => {
+                    const linkedName = record.maintenanceScheduleId
+                      ? scheduleNameMap.get(record.maintenanceScheduleId)
+                      : null
+
+                    return (
+                      <div key={record.id} className="space-y-2 py-3.5 first:pt-0 last:pb-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-medium text-foreground">{record.title}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {formatDate(record.serviceDate, language)}
+                              {record.odometerKm !== null
+                                ? ` · ${formatOdometer(record.odometerKm, language)}`
+                                : ''}
+                            </p>
+                          </div>
+                          {record.costAmount !== null ? (
+                            <span className="shrink-0 text-sm font-semibold text-foreground">
+                              {formatCurrency(
+                                record.costAmount,
+                                record.currencyCode ?? profile?.defaultCurrency ?? 'USD',
+                                language,
+                              )}
+                            </span>
+                          ) : null}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {!record.isCompleted ? (
+                            <Badge variant="outline">{t.maintenance.incomplete}</Badge>
+                          ) : null}
+                          {record.category ? (
+                            <Badge variant="secondary">{record.category}</Badge>
+                          ) : null}
+                          {linkedName ? (
+                            <Badge variant="ok">
+                              {t.maintenance.linkedPrefix} {linkedName}
+                            </Badge>
+                          ) : null}
+                          {record.workshopName ? (
+                            <span className="text-xs text-muted-foreground">
+                              {record.workshopName}
+                            </span>
+                          ) : null}
+                        </div>
+
+                        {record.description ? (
+                          <p className="text-xs text-muted-foreground">{record.description}</p>
+                        ) : null}
+                        {record.notes ? (
+                          <p className="text-xs text-muted-foreground italic">{record.notes}</p>
+                        ) : null}
+
+                        <div className="flex items-center justify-end gap-1 pt-1">
+                          {record.receiptPath ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={openingReceiptId === record.id}
+                              onClick={() => void handleOpenReceipt(record)}
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                              {t.maintenance.receiptBtn}
+                            </Button>
+                          ) : null}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`${t.common.edit} ${record.title}`}
+                            onClick={() => {
+                              setEditingRecord(record)
+                              setPresetSchedule(null)
+                              setRecordDialogOpen(true)
+                            }}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`${t.common.delete} ${record.title}`}
+                            onClick={() => setDeletingRecord(record)}
+                          >
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {/* Desktop table */}
+                <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-left text-sm">
                     <thead>
                       <tr className="border-b border-border text-xs text-muted-foreground">

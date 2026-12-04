@@ -8,6 +8,7 @@ import {
   Gauge,
   Plus,
   Receipt,
+  RefreshCw,
   Wrench,
 } from 'lucide-react'
 import { EmptyState } from '@/components/layout/EmptyState'
@@ -16,6 +17,9 @@ import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { MaintenanceStatusChart } from '@/features/dashboard/MaintenanceStatusChart'
+import { OdometerTrendChart } from '@/features/dashboard/OdometerTrendChart'
+import { MonthlySpendChart } from '@/features/expenses/ExpenseCharts'
 import {
   useCreateMaintenanceRecord,
   useMaintenanceRecords,
@@ -40,6 +44,7 @@ import { useCreateVehicle } from '@/features/vehicles/hooks'
 import type { VehicleFormValues } from '@/features/vehicles/schemas'
 import { useActiveVehicle } from '@/features/vehicles/useActiveVehicle'
 import { VehicleFormDialog } from '@/features/vehicles/VehicleFormDialog'
+import { getErrorMessage } from '@/lib/errors'
 import { calculateMaintenanceExpenses } from '@/lib/expense-engine'
 import {
   formatCurrency,
@@ -58,9 +63,12 @@ export function DashboardPage() {
   const vehicleId = activeVehicle?.id ?? null
 
   const createVehicle = useCreateVehicle()
-  const { data: readings = [] } = useOdometerReadings(vehicleId)
-  const { data: schedules = [] } = useMaintenanceSchedules(vehicleId)
-  const { data: records = [] } = useMaintenanceRecords(vehicleId)
+  const readingsQuery = useOdometerReadings(vehicleId)
+  const schedulesQuery = useMaintenanceSchedules(vehicleId)
+  const recordsQuery = useMaintenanceRecords(vehicleId)
+  const readings = useMemo(() => readingsQuery.data ?? [], [readingsQuery.data])
+  const schedules = useMemo(() => schedulesQuery.data ?? [], [schedulesQuery.data])
+  const records = useMemo(() => recordsQuery.data ?? [], [recordsQuery.data])
   const createOdometer = useCreateOdometerReading(vehicleId ?? '')
   const createRecord = useCreateMaintenanceRecord(vehicleId ?? '')
 
@@ -100,6 +108,13 @@ export function DashboardPage() {
 
   const recentRecords = useMemo(() => records.slice(0, 5), [records])
 
+  const dataError = readingsQuery.error ?? schedulesQuery.error ?? recordsQuery.error
+  const retryAll = () => {
+    void readingsQuery.refetch()
+    void schedulesQuery.refetch()
+    void recordsQuery.refetch()
+  }
+
   const handleAddVehicle = async (values: VehicleFormValues) => {
     const created = await createVehicle.mutateAsync(values)
     setActiveVehicleId(created.id)
@@ -128,6 +143,10 @@ export function DashboardPage() {
           {[1, 2, 3, 4].map((n) => (
             <Card key={n} className="h-28 animate-pulse bg-muted/40" />
           ))}
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card className="h-64 animate-pulse bg-muted/40" />
+          <Card className="h-64 animate-pulse bg-muted/40" />
         </div>
       </div>
     )
@@ -210,6 +229,19 @@ export function DashboardPage() {
         }
       />
 
+      {dataError ? (
+        <Alert
+          variant="destructive"
+          className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{getErrorMessage(dataError, 'Failed to load dashboard data.')}</span>
+          <Button variant="outline" size="sm" onClick={retryAll}>
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            {t.common.retry}
+          </Button>
+        </Alert>
+      ) : null}
+
       <section
         aria-label="Vehicle summary metrics"
         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
@@ -275,7 +307,7 @@ export function DashboardPage() {
             <Receipt className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-semibold tracking-tight">
+            <div className="truncate text-2xl font-semibold tracking-tight">
               {primaryExpense
                 ? formatCurrency(primaryExpense.totalAmount, primaryExpense.currencyCode, language)
                 : '—'}
@@ -289,8 +321,33 @@ export function DashboardPage() {
         </Card>
       </section>
 
+      <section
+        aria-label="Vehicle maintenance charts"
+        className="grid gap-6 lg:grid-cols-2"
+      >
+        <MaintenanceStatusChart counts={evaluation.counts} />
+        <OdometerTrendChart readings={readings} />
+      </section>
+
+      {primaryExpense && primaryExpense.monthlyTotals.length > 0 ? (
+        <MonthlySpendChart
+          monthlyTotals={primaryExpense.monthlyTotals}
+          currencyCode={primaryExpense.currencyCode}
+          title={`${t.dashboard.monthlySpendChartTitle} (${primaryExpense.currencyCode})`}
+          description={t.dashboard.monthlySpendChartDesc}
+          maxMonths={6}
+          action={
+            <Link to="/expenses">
+              <Button variant="outline" size="sm">
+                {t.dashboard.viewExpenses}
+              </Button>
+            </Link>
+          }
+        />
+      ) : null}
+
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="min-w-0 lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <div>
               <CardTitle>{t.dashboard.maintenanceOverview}</CardTitle>
@@ -330,7 +387,7 @@ export function DashboardPage() {
                     key={item.schedule.id}
                     className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div className="space-y-1">
+                    <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-medium text-foreground">
                           {item.schedule.itemName}
@@ -355,6 +412,7 @@ export function DashboardPage() {
                     <Button
                       size="sm"
                       variant="outline"
+                      className="self-start sm:self-auto"
                       onClick={() => {
                         setPresetSchedule(item.schedule)
                         setRecordDialogOpen(true)
@@ -369,7 +427,7 @@ export function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <div>
               <CardTitle>{t.dashboard.recentService}</CardTitle>
@@ -389,8 +447,8 @@ export function DashboardPage() {
                 {recentRecords.map((record) => (
                   <li key={record.id} className="py-2.5 first:pt-0 last:pb-0">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="font-medium text-foreground">{record.title}</p>
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-foreground">{record.title}</p>
                         <p className="text-xs text-muted-foreground">
                           {formatDate(record.serviceDate, language)}
                           {record.odometerKm !== null
@@ -399,7 +457,7 @@ export function DashboardPage() {
                         </p>
                       </div>
                       {record.costAmount !== null ? (
-                        <Badge variant="secondary">
+                        <Badge variant="secondary" className="shrink-0">
                           {formatCurrency(
                             record.costAmount,
                             record.currencyCode ?? defaultCurrency,

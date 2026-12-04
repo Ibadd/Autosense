@@ -39,6 +39,32 @@ export function formatMonth(yyyyMm: string, language: AppLanguage = 'en'): strin
   return format(parsed, 'MMM yyyy', { locale: getDateLocale(language) })
 }
 
+export function formatShortDate(
+  isoDate: string | null | undefined,
+  language: AppLanguage = 'en',
+): string {
+  if (!isoDate) return '—'
+  const parsed = parseISO(isoDate)
+  if (!isValid(parsed)) return isoDate
+  return format(parsed, language === 'id' ? 'd MMM' : 'MMM d', {
+    locale: getDateLocale(language),
+  })
+}
+
+export function formatCompactNumber(
+  value: number,
+  language: AppLanguage = 'en',
+): string {
+  try {
+    return new Intl.NumberFormat(getNumberLocale(language), {
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }).format(value)
+  } catch {
+    return String(Math.round(value))
+  }
+}
+
 export function formatCurrency(
   amount: number | null | undefined,
   currencyCode: string | null | undefined = 'USD',

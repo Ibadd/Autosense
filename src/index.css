@@ -40,6 +40,14 @@
   --color-status-unknown: var(--status-unknown);
   --color-status-unknown-foreground: var(--status-unknown-foreground);
 
+  /* Chart color tokens */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -84,6 +92,20 @@
   --status-overdue-foreground: oklch(0.47 0.18 25);
   --status-unknown: oklch(0.94 0.008 256);
   --status-unknown-foreground: oklch(0.43 0.015 256);
+
+  --chart-1: oklch(0.51 0.16 250);
+  --chart-2: oklch(0.58 0.15 162);
+  --chart-3: oklch(0.67 0.16 70);
+  --chart-4: oklch(0.58 0.18 28);
+  --chart-5: oklch(0.55 0.15 305);
+  --chart-6: oklch(0.55 0.11 215);
+  --chart-grid: oklch(0.88 0.01 256);
+  --chart-status-ok: oklch(0.57 0.15 152);
+  --chart-status-soon: oklch(0.73 0.16 80);
+  --chart-status-due: oklch(0.66 0.17 50);
+  --chart-status-overdue: oklch(0.58 0.21 25);
+  --chart-status-unknown: oklch(0.62 0.02 256);
+  --chart-status-inactive: oklch(0.76 0.01 256);
 }
 
 .dark {
@@ -123,6 +145,20 @@
   --status-overdue-foreground: oklch(0.86 0.14 25);
   --status-unknown: oklch(0.26 0.012 256);
   --status-unknown-foreground: oklch(0.78 0.014 256);
+
+  --chart-1: oklch(0.69 0.16 250);
+  --chart-2: oklch(0.72 0.15 162);
+  --chart-3: oklch(0.78 0.15 76);
+  --chart-4: oklch(0.7 0.18 28);
+  --chart-5: oklch(0.72 0.15 305);
+  --chart-6: oklch(0.71 0.12 215);
+  --chart-grid: oklch(0.31 0.018 256);
+  --chart-status-ok: oklch(0.69 0.15 152);
+  --chart-status-soon: oklch(0.8 0.15 84);
+  --chart-status-due: oklch(0.74 0.16 52);
+  --chart-status-overdue: oklch(0.67 0.2 25);
+  --chart-status-unknown: oklch(0.65 0.02 256);
+  --chart-status-inactive: oklch(0.46 0.015 256);
 }
 
 @layer base {

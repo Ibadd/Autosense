@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '@/app/router'
+import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
 import * as AuthModule from '@/features/auth/useAuth'
 import { LanguageProvider } from '@/features/preferences/LanguageProvider'
 import { ThemeProvider } from '@/features/preferences/ThemeProvider'
@@ -25,6 +26,10 @@ function renderWithProviders(initialEntries: string[]) {
   )
 }
 
+function ThrowingChild(): never {
+  throw new Error('Test render failure')
+}
+
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
@@ -34,7 +39,7 @@ afterEach(() => {
 })
 
 describe('AppRoutes', () => {
-  it('redirects unauthenticated users to the sign-in screen', () => {
+  it('redirects unauthenticated users to the sign-in screen', async () => {
     vi.spyOn(AuthModule, 'useAuth').mockReturnValue({
       user: null,
       session: null,
@@ -48,10 +53,12 @@ describe('AppRoutes', () => {
 
     renderWithProviders(['/dashboard'])
 
-    expect(screen.getByRole('heading', { name: 'Sign in to AutoSense' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Sign in to AutoSense' }),
+    ).toBeInTheDocument()
   })
 
-  it('renders public registration route', () => {
+  it('renders public registration route', async () => {
     vi.spyOn(AuthModule, 'useAuth').mockReturnValue({
       user: null,
       session: null,
@@ -64,7 +71,9 @@ describe('AppRoutes', () => {
     })
 
     renderWithProviders(['/register'])
-    expect(screen.getByRole('heading', { name: 'Create your AutoSense account' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Create your AutoSense account' }),
+    ).toBeInTheDocument()
   })
 
   it('allows authenticated users to navigate primary sections', async () => {
@@ -83,19 +92,29 @@ describe('AppRoutes', () => {
 
     renderWithProviders(['/'])
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Dashboard' }, { timeout: 5000 }),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'My Garage' }))
-    expect(screen.getByRole('heading', { level: 1, name: 'My Garage' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'My Garage' }, { timeout: 5000 }),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Maintenance' }))
-    expect(screen.getByRole('heading', { level: 1, name: 'Maintenance' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Maintenance' }, { timeout: 5000 }),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Expenses' }))
-    expect(screen.getByRole('heading', { level: 1, name: 'Expenses' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Expenses' }, { timeout: 5000 }),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Settings' }))
-    expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Settings' }, { timeout: 5000 }),
+    ).toBeInTheDocument()
   })
 
   it('switches theme to dark mode and language to Bahasa Indonesia', async () => {
@@ -113,6 +132,7 @@ describe('AppRoutes', () => {
     })
 
     renderWithProviders(['/dashboard'])
+    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
 
     await user.click(screen.getByRole('button', { name: 'Switch to dark mode' }))
     expect(document.documentElement.classList.contains('dark')).toBe(true)
@@ -128,7 +148,7 @@ describe('AppRoutes', () => {
     expect(screen.getByRole('link', { name: 'Pengaturan' })).toBeInTheDocument()
   })
 
-  it('renders a 404 screen for unknown authenticated routes', () => {
+  it('renders a 404 screen for unknown authenticated routes', async () => {
     vi.spyOn(AuthModule, 'useAuth').mockReturnValue({
       user: { id: 'user-1', email: 'driver@example.com' } as AuthModule.AuthContextValue['user'],
       session: null,
@@ -141,6 +161,24 @@ describe('AppRoutes', () => {
     })
 
     renderWithProviders(['/does-not-exist'])
-    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Page not found' }),
+    ).toBeInTheDocument()
+  })
+
+  it('catches unexpected render errors in ErrorBoundary', () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    render(
+      <LanguageProvider>
+        <ErrorBoundary>
+          <ThrowingChild />
+        </ErrorBoundary>
+      </LanguageProvider>,
+    )
+
+    expect(screen.getByText('Something went wrong')).toBeInTheDocument()
+    expect(screen.getByText('Test render failure')).toBeInTheDocument()
+    expect(consoleErrorSpy).toHaveBeenCalled()
   })
 })

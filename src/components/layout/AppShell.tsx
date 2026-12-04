@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import {
   Car,
@@ -14,6 +14,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react'
+import { PageLoader } from '@/components/layout/PageLoader'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
@@ -163,27 +164,27 @@ export function AppShell() {
       )}
 
       {/* Main content area */}
-      <div className="flex min-h-screen flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-card/95 px-4 backdrop-blur-xs lg:px-8">
-          <div className="flex items-center gap-3">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-border bg-card/95 px-3 backdrop-blur-xs sm:gap-3 sm:px-4 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Button
               variant="ghost"
               size="icon"
-              className="lg:hidden"
+              className="shrink-0 lg:hidden"
               aria-label={t.common.openNav}
               onClick={() => setMobileMenuOpen(true)}
             >
               <Menu className="h-5 w-5" />
             </Button>
-            <span className="text-sm font-semibold lg:hidden">{env.appName}</span>
+            <span className="truncate text-sm font-semibold lg:hidden">{env.appName}</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Car className="hidden h-4 w-4 text-muted-foreground sm:block" aria-hidden="true" />
             {vehicles.length > 0 ? (
               <Select
                 aria-label={t.common.activeVehicle}
-                className="h-8 w-36 sm:w-52"
+                className="h-8 w-32 sm:w-52"
                 value={activeVehicle?.id ?? ''}
                 onChange={(event) => setActiveVehicleId(event.target.value || null)}
               >
@@ -231,7 +232,9 @@ export function AppShell() {
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 lg:px-8 lg:py-8">
-          <Outlet />
+          <Suspense fallback={<PageLoader />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

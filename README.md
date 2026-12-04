@@ -1,18 +1,20 @@
 # AutoSense
 
-Vehicle maintenance management platform for tracking vehicles, odometer logs, configurable maintenance schedules, service history, and maintenance expenses.
+Vehicle maintenance management platform for tracking vehicles, odometer logs, configurable maintenance schedules, service history, maintenance expenses, and interactive charts.
 
 ## Core Principles
 
-- **Data reliability first:** All maintenance and expense calculations run deterministically in TypeScript.
+- **Data reliability first:** All maintenance, odometer trend, and expense calculations run deterministically in TypeScript.
 - **User-controlled schedules:** AutoSense never invents manufacturer maintenance intervals.
 - **Vehicle-agnostic:** Works with any vehicle make, model, year, or custom component schedule.
 - **Incremental delivery:** Built in testable phases; AI assistance is deferred until Phase 4.
 
-## Tech Stack (Phases 0–2)
+## Tech Stack (Phases 0–3)
 
-- React + TypeScript + Vite
-- Tailwind CSS v4 + shadcn/ui component conventions + Lucide icons
+- React + TypeScript + Vite (with route-level code splitting and React Error Boundary)
+- Tailwind CSS v4 (Light / Dark / System themes) + shadcn/ui component conventions + Lucide icons
+- English & Bahasa Indonesia localization (`EN` / `ID`)
+- Recharts (maintenance status breakdown, odometer progression, monthly spend, and category share charts)
 - React Router
 - Supabase (PostgreSQL, Auth, Row Level Security, Private Receipts Storage) + TanStack Query
 - Zod + React Hook Form + date-fns
@@ -42,22 +44,35 @@ Vehicle maintenance management platform for tracking vehicles, odometer logs, co
 - `npm run test:watch` — Run Vitest in watch mode
 - `npm run build` — Type check and build production bundle
 
+## Deploying to Vercel
+
+AutoSense includes [vercel.json](vercel.json) with SPA fallback rewrites so direct links and page refreshes work on every route.
+
+1. Import your GitHub repository in [Vercel](https://vercel.com/new) (Framework Preset: **Vite**, Build Command: `npm run build`, Output Directory: `dist`).
+2. Add the two public environment variables in **Project Settings → Environment Variables**:
+   - `VITE_SUPABASE_URL` — Your Supabase project URL
+   - `VITE_SUPABASE_ANON_KEY` — Your Supabase public anon key (never add a service-role key)
+3. Deploy the project.
+4. In your Supabase Dashboard under **Authentication → URL Configuration**, add your Vercel deployment URL (e.g. `https://your-app.vercel.app`) to **Site URL** and **Redirect URLs** so signup confirmation and password-reset links redirect back properly.
+
 ## Project Structure
 
 ```text
 src/
-├── app/            # Routing and application shell wiring
+├── app/            # Lazy-loaded routing and error boundary wiring
 ├── components/
-│   ├── layout/     # AppShell, PageHeader, EmptyState
+│   ├── layout/     # AppShell, PageHeader, EmptyState, ErrorBoundary, PageLoader
 │   └── ui/         # Reusable shadcn/ui primitives
-├── features/       # Feature pages (dashboard, vehicles, maintenance, expenses, settings)
-├── lib/            # Environment validation and utilities (engines added in Phase 2)
+├── features/       # Feature pages, forms, hooks, and Recharts visualizations
+├── lib/            # Env validation, Supabase client, i18n, formatting, and deterministic engines
 ├── test/           # Test runner setup
 └── types/          # Shared domain TypeScript interfaces
 docs/               # Master plan and architecture decision records
+supabase/           # Versioned PostgreSQL migrations and RLS setup
 ```
 
 ## Documentation
 
 - [Project Master Plan](docs/PROJECT_MASTER_PLAN.md)
 - [ADR-001: Foundation, Schema & Rules](docs/ADR-001-foundation-and-schema.md)
+- [Supabase Setup & Migrations](supabase/README.md)
