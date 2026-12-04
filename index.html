@@ -8,6 +8,19 @@
       content="AutoSense — Vehicle maintenance records, configurable schedules, odometer logs, and expense tracking."
     />
     <title>AutoSense — Vehicle Maintenance Management</title>
+    <script>
+      ;(function () {
+        try {
+          var saved = localStorage.getItem('autosense:theme')
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+          var isDark = saved === 'dark' || ((!saved || saved === 'system') && prefersDark)
+          if (isDark) document.documentElement.classList.add('dark')
+          var lang = localStorage.getItem('autosense:language')
+          if (lang === 'id' || lang === 'en') document.documentElement.lang = lang
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body class="bg-background text-foreground antialiased">
     <div id="root"></div>

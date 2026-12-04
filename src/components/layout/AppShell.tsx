@@ -3,35 +3,46 @@ import { NavLink, Outlet } from 'react-router'
 import {
   Car,
   Gauge,
+  Languages,
   LayoutDashboard,
+  LogOut,
   Menu,
+  Moon,
   Receipt,
   Settings,
+  Sun,
   Wrench,
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { Select } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
+import { useAuth } from '@/features/auth/useAuth'
+import { useLanguage } from '@/features/preferences/useLanguage'
+import { useTheme } from '@/features/preferences/useTheme'
+import { useActiveVehicle } from '@/features/vehicles/useActiveVehicle'
 import { env } from '@/lib/env'
+import { formatVehicleTitle } from '@/lib/format'
 import { cn } from '@/lib/utils'
-
-const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/garage', label: 'My Garage', icon: Car },
-  { to: '/maintenance', label: 'Maintenance', icon: Wrench },
-  { to: '/expenses', label: 'Expenses', icon: Receipt },
-  { to: '/settings', label: 'Settings', icon: Settings },
-] as const
 
 interface NavListProps {
   onNavigate?: () => void
 }
 
 function NavList({ onNavigate }: NavListProps) {
+  const { t } = useLanguage()
+
+  const navItems = [
+    { to: '/dashboard', label: t.nav.dashboard, icon: LayoutDashboard },
+    { to: '/garage', label: t.nav.garage, icon: Car },
+    { to: '/maintenance', label: t.nav.maintenance, icon: Wrench },
+    { to: '/expenses', label: t.nav.expenses, icon: Receipt },
+    { to: '/settings', label: t.nav.settings, icon: Settings },
+  ] as const
+
   return (
     <nav aria-label="Primary" className="flex flex-col gap-1 px-3 py-4">
-      {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+      {navItems.map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
@@ -55,6 +66,10 @@ function NavList({ onNavigate }: NavListProps) {
 
 export function AppShell() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { user, signOut } = useAuth()
+  const { vehicles, activeVehicle, setActiveVehicleId } = useActiveVehicle()
+  const { resolvedTheme, toggleTheme } = useTheme()
+  const { language, toggleLanguage, t } = useLanguage()
 
   return (
     <div className="min-h-screen bg-background text-foreground lg:flex">
@@ -66,7 +81,7 @@ export function AppShell() {
           </div>
           <div className="flex flex-col">
             <span className="text-sm font-semibold tracking-tight">{env.appName}</span>
-            <span className="text-xs text-muted-foreground">Maintenance Companion</span>
+            <span className="text-xs text-muted-foreground">{t.common.companion}</span>
           </div>
         </div>
         <Separator />
@@ -74,20 +89,19 @@ export function AppShell() {
           <NavList />
         </div>
         <Separator />
-        <div className="p-4">
-          <div className="rounded-md bg-muted px-3 py-2.5 text-xs text-muted-foreground">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-medium text-foreground">Backend status</span>
-              <Badge variant={env.isSupabaseConfigured ? 'ok' : 'unknown'}>
-                {env.isSupabaseConfigured ? 'Connected' : 'Local shell'}
-              </Badge>
-            </div>
-            <p className="mt-1 leading-relaxed">
-              {env.isSupabaseConfigured
-                ? 'Supabase environment variables detected.'
-                : 'Phase 0 foundation. Connect Supabase in Phase 1.'}
-            </p>
-          </div>
+        <div className="space-y-2 p-4">
+          <p className="truncate text-xs text-muted-foreground" title={user?.email ?? undefined}>
+            {user?.email ?? t.common.signedIn}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full justify-start"
+            onClick={() => void signOut()}
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            {t.common.signOut}
+          </Button>
         </div>
       </aside>
 
@@ -102,7 +116,7 @@ export function AppShell() {
           <button
             type="button"
             className="fixed inset-0 bg-foreground/30"
-            aria-label="Close navigation menu"
+            aria-label={t.common.closeNav}
             onClick={() => setMobileMenuOpen(false)}
           />
           <div className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-sidebar-border bg-sidebar shadow-lg">
@@ -116,7 +130,7 @@ export function AppShell() {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Close navigation menu"
+                aria-label={t.common.closeNav}
                 onClick={() => setMobileMenuOpen(false)}
               >
                 <X className="h-4 w-4" />
@@ -126,30 +140,94 @@ export function AppShell() {
             <div className="flex-1 overflow-y-auto">
               <NavList onNavigate={() => setMobileMenuOpen(false)} />
             </div>
+            <Separator />
+            <div className="space-y-2 p-4">
+              <p className="truncate text-xs text-muted-foreground">
+                {user?.email ?? t.common.signedIn}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start"
+                onClick={() => {
+                  setMobileMenuOpen(false)
+                  void signOut()
+                }}
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.common.signOut}
+              </Button>
+            </div>
           </div>
         </div>
       )}
 
       {/* Main content area */}
       <div className="flex min-h-screen flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur-xs lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-card/95 px-4 backdrop-blur-xs lg:px-8">
           <div className="flex items-center gap-3">
             <Button
               variant="ghost"
               size="icon"
               className="lg:hidden"
-              aria-label="Open navigation menu"
+              aria-label={t.common.openNav}
               onClick={() => setMobileMenuOpen(true)}
             >
               <Menu className="h-5 w-5" />
             </Button>
             <span className="text-sm font-semibold lg:hidden">{env.appName}</span>
-            <div className="hidden items-center gap-2 text-sm text-muted-foreground lg:flex">
-              <Car className="h-4 w-4" aria-hidden="true" />
-              <span>No active vehicle selected</span>
-            </div>
           </div>
-          <Badge variant="outline">Phase 0 · Foundation</Badge>
+
+          <div className="flex items-center gap-2">
+            <Car className="hidden h-4 w-4 text-muted-foreground sm:block" aria-hidden="true" />
+            {vehicles.length > 0 ? (
+              <Select
+                aria-label={t.common.activeVehicle}
+                className="h-8 w-36 sm:w-52"
+                value={activeVehicle?.id ?? ''}
+                onChange={(event) => setActiveVehicleId(event.target.value || null)}
+              >
+                {vehicles.map((vehicle) => (
+                  <option key={vehicle.id} value={vehicle.id}>
+                    {formatVehicleTitle(vehicle)}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <span className="hidden text-xs text-muted-foreground sm:inline">
+                {t.common.noActiveVehicle}
+              </span>
+            )}
+
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 px-2.5 text-xs"
+              aria-label={t.common.switchLanguage}
+              title={t.common.switchLanguage}
+              onClick={toggleLanguage}
+            >
+              <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{language === 'en' ? 'EN' : 'ID'}</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8"
+              aria-label={
+                resolvedTheme === 'dark' ? t.common.switchToLight : t.common.switchToDark
+              }
+              title={resolvedTheme === 'dark' ? t.common.switchToLight : t.common.switchToDark}
+              onClick={toggleTheme}
+            >
+              {resolvedTheme === 'dark' ? (
+                <Sun className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" aria-hidden="true" />
+              )}
+            </Button>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 lg:px-8 lg:py-8">

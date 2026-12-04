@@ -9,12 +9,13 @@ Vehicle maintenance management platform for tracking vehicles, odometer logs, co
 - **Vehicle-agnostic:** Works with any vehicle make, model, year, or custom component schedule.
 - **Incremental delivery:** Built in testable phases; AI assistance is deferred until Phase 4.
 
-## Tech Stack (Phase 0)
+## Tech Stack (Phases 0–2)
 
 - React + TypeScript + Vite
 - Tailwind CSS v4 + shadcn/ui component conventions + Lucide icons
 - React Router
-- Zod + React Hook Form
+- Supabase (PostgreSQL, Auth, Row Level Security, Private Receipts Storage) + TanStack Query
+- Zod + React Hook Form + date-fns
 - Vitest + React Testing Library
 
 ## Getting Started
@@ -23,7 +24,7 @@ Vehicle maintenance management platform for tracking vehicles, odometer logs, co
    ```bash
    npm install
    ```
-2. Copy `.env.example` to `.env.local` (Supabase values are optional during Phase 0 and required in Phase 1):
+2. Copy `.env.example` to `.env.local` and add your Supabase Project URL and public anon key (see [supabase/README.md](supabase/README.md) to apply the SQL migrations):
    ```bash
    cp .env.example .env.local
    ```

@@ -1,109 +1,439 @@
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { AlertTriangle, CalendarClock, Car, Gauge, Receipt } from 'lucide-react'
+import {
+  AlertTriangle,
+  CalendarClock,
+  Car,
+  CheckCircle2,
+  Gauge,
+  Plus,
+  Receipt,
+  Wrench,
+} from 'lucide-react'
 import { EmptyState } from '@/components/layout/EmptyState'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-
-const SUMMARY_CARDS = [
-  {
-    title: 'Current Odometer',
-    value: '—',
-    detail: 'No vehicle registered yet',
-    icon: Gauge,
-  },
-  {
-    title: 'Upcoming Maintenance',
-    value: '0',
-    detail: 'Items due soon or due',
-    icon: CalendarClock,
-  },
-  {
-    title: 'Overdue Items',
-    value: '0',
-    detail: 'Items past configured interval',
-    icon: AlertTriangle,
-  },
-  {
-    title: 'Maintenance Spend',
-    value: '—',
-    detail: 'Recorded service expenses',
-    icon: Receipt,
-  },
-] as const
+import {
+  useCreateMaintenanceRecord,
+  useMaintenanceRecords,
+  useMaintenanceSchedules,
+} from '@/features/maintenance/hooks'
+import { RecordFormDialog } from '@/features/maintenance/RecordFormDialog'
+import type { MaintenanceRecordFormValues } from '@/features/maintenance/schemas'
+import { StatusBadge } from '@/features/maintenance/StatusBadge'
+import {
+  useCreateOdometerReading,
+  useOdometerReadings,
+} from '@/features/odometer/hooks'
+import { OdometerFormDialog } from '@/features/odometer/OdometerFormDialog'
+import { OdometerHistoryCard } from '@/features/odometer/OdometerHistoryCard'
+import {
+  getLatestOdometerReading,
+  type OdometerFormValues,
+} from '@/features/odometer/validation'
+import { useLanguage } from '@/features/preferences/useLanguage'
+import { useUserProfile } from '@/features/settings/hooks'
+import { useCreateVehicle } from '@/features/vehicles/hooks'
+import type { VehicleFormValues } from '@/features/vehicles/schemas'
+import { useActiveVehicle } from '@/features/vehicles/useActiveVehicle'
+import { VehicleFormDialog } from '@/features/vehicles/VehicleFormDialog'
+import { calculateMaintenanceExpenses } from '@/lib/expense-engine'
+import {
+  formatCurrency,
+  formatDate,
+  formatOdometer,
+  formatVehicleSubtitle,
+  formatVehicleTitle,
+} from '@/lib/format'
+import { evaluateVehicleSchedules } from '@/lib/maintenance-engine'
+import type { MaintenanceSchedule } from '@/types/domain'
 
 export function DashboardPage() {
+  const { activeVehicle, setActiveVehicleId, isLoading, error } = useActiveVehicle()
+  const { data: profile } = useUserProfile()
+  const { language, t } = useLanguage()
+  const vehicleId = activeVehicle?.id ?? null
+
+  const createVehicle = useCreateVehicle()
+  const { data: readings = [] } = useOdometerReadings(vehicleId)
+  const { data: schedules = [] } = useMaintenanceSchedules(vehicleId)
+  const { data: records = [] } = useMaintenanceRecords(vehicleId)
+  const createOdometer = useCreateOdometerReading(vehicleId ?? '')
+  const createRecord = useCreateMaintenanceRecord(vehicleId ?? '')
+
+  const [addVehicleOpen, setAddVehicleOpen] = useState(false)
+  const [odometerModalOpen, setOdometerModalOpen] = useState(false)
+  const [recordDialogOpen, setRecordDialogOpen] = useState(false)
+  const [presetSchedule, setPresetSchedule] = useState<MaintenanceSchedule | null>(null)
+
+  const latestReading = getLatestOdometerReading(readings)
+  const defaultCurrency = profile?.defaultCurrency ?? 'USD'
+
+  const evaluation = useMemo(
+    () =>
+      evaluateVehicleSchedules(schedules, records, latestReading?.odometerKm ?? null, {
+        defaultDueSoonKm: profile?.defaultDueSoonKm,
+        defaultDueSoonDays: profile?.defaultDueSoonDays,
+      }),
+    [schedules, records, latestReading, profile],
+  )
+
+  const expenseReport = useMemo(
+    () => calculateMaintenanceExpenses(records, defaultCurrency),
+    [records, defaultCurrency],
+  )
+
+  const priorityItems = useMemo(
+    () =>
+      evaluation.items.filter(
+        (item) =>
+          item.status === 'overdue' ||
+          item.status === 'due' ||
+          item.status === 'due_soon' ||
+          item.status === 'unknown',
+      ),
+    [evaluation.items],
+  )
+
+  const recentRecords = useMemo(() => records.slice(0, 5), [records])
+
+  const handleAddVehicle = async (values: VehicleFormValues) => {
+    const created = await createVehicle.mutateAsync(values)
+    setActiveVehicleId(created.id)
+  }
+
+  const handleAddOdometer = async (values: OdometerFormValues) => {
+    await createOdometer.mutateAsync(values)
+  }
+
+  const handleLogService = async (payload: {
+    values: MaintenanceRecordFormValues
+    receiptFile: File | null
+    removeExistingReceipt: boolean
+  }) => {
+    await createRecord.mutateAsync({
+      values: payload.values,
+      receiptFile: payload.receiptFile,
+    })
+  }
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={t.dashboard.title} description={t.dashboard.loadingDesc} />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[1, 2, 3, 4].map((n) => (
+            <Card key={n} className="h-28 animate-pulse bg-muted/40" />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div>
+        <PageHeader title={t.dashboard.title} description={t.dashboard.desc} />
+        <Alert variant="destructive">{error.message}</Alert>
+      </div>
+    )
+  }
+
+  if (!activeVehicle) {
+    return (
+      <div>
+        <PageHeader
+          title={t.dashboard.title}
+          description={t.dashboard.desc}
+          actions={
+            <Button onClick={() => setAddVehicleOpen(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t.dashboard.addVehicle}
+            </Button>
+          }
+        />
+
+        <EmptyState
+          icon={<Car className="h-6 w-6" aria-hidden="true" />}
+          title={t.dashboard.noVehiclesTitle}
+          description={t.dashboard.noVehiclesDesc}
+          action={
+            <Button onClick={() => setAddVehicleOpen(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t.dashboard.addFirstVehicle}
+            </Button>
+          }
+        />
+
+        <VehicleFormDialog
+          open={addVehicleOpen}
+          onClose={() => setAddVehicleOpen(false)}
+          onSubmit={handleAddVehicle}
+        />
+      </div>
+    )
+  }
+
+  const subtitle = formatVehicleSubtitle(activeVehicle)
+  const upcomingCount = evaluation.counts.dueSoon + evaluation.counts.due
+  const primaryCurrency = expenseReport.currencies[0] ?? null
+  const primaryExpense = primaryCurrency ? expenseReport.byCurrency[primaryCurrency] : null
+
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
-        title="Dashboard"
-        description="Overview of your active vehicle's odometer, maintenance status, and recorded expenses."
+        title={formatVehicleTitle(activeVehicle)}
+        description={
+          subtitle
+            ? `${subtitle}${activeVehicle.licensePlate ? ` · ${activeVehicle.licensePlate}` : ''}`
+            : t.dashboard.activeVehicleOverview
+        }
         actions={
-          <Link to="/garage">
-            <Button variant="outline">Open My Garage</Button>
-          </Link>
+          <>
+            <Button variant="outline" onClick={() => setOdometerModalOpen(true)}>
+              <Gauge className="h-4 w-4" aria-hidden="true" />
+              {t.dashboard.updateOdometer}
+            </Button>
+            <Button
+              onClick={() => {
+                setPresetSchedule(null)
+                setRecordDialogOpen(true)
+              }}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t.dashboard.logService}
+            </Button>
+          </>
         }
       />
 
       <section
         aria-label="Vehicle summary metrics"
-        className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
-        {SUMMARY_CARDS.map(({ title, value, detail, icon: Icon }) => (
-          <Card key={title}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
-              <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-semibold tracking-tight">{value}</div>
-              <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
-            </CardContent>
-          </Card>
-        ))}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              {t.dashboard.currentOdometer}
+            </CardTitle>
+            <Gauge className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold tracking-tight">
+              {formatOdometer(latestReading?.odometerKm, language)}
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {latestReading
+                ? `${t.dashboard.updatedOn} ${formatDate(latestReading.readingDate, language)}`
+                : t.dashboard.logReadingHint}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              {t.dashboard.upcomingMaintenance}
+            </CardTitle>
+            <CalendarClock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold tracking-tight">{upcomingCount}</div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {evaluation.counts.due} {t.dashboard.dueCountSuffix} · {evaluation.counts.dueSoon}{' '}
+              {t.dashboard.dueSoonCountSuffix}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              {t.dashboard.overdueItems}
+            </CardTitle>
+            <AlertTriangle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold tracking-tight">
+              {evaluation.counts.overdue}
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {evaluation.counts.upToDate} {t.dashboard.upToDateSuffix} ·{' '}
+              {evaluation.counts.unknown} {t.dashboard.unknownSuffix}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              {t.dashboard.maintenanceSpend}
+            </CardTitle>
+            <Receipt className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold tracking-tight">
+              {primaryExpense
+                ? formatCurrency(primaryExpense.totalAmount, primaryExpense.currencyCode, language)
+                : '—'}
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {primaryExpense
+                ? `${primaryExpense.recordCount} ${primaryExpense.recordCount === 1 ? t.dashboard.recordSingular : t.dashboard.recordPlural}${expenseReport.currencies.length > 1 ? ` · +${expenseReport.currencies.length - 1} ${t.dashboard.otherCurrency}` : ''}`
+                : t.dashboard.noCostsYet}
+            </p>
+          </CardContent>
+        </Card>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <EmptyState
-            icon={<Car className="h-6 w-6" aria-hidden="true" />}
-            title="No vehicles in your garage yet"
-            description="Once Supabase authentication and vehicle management are wired in Phase 1, your active vehicle's upcoming schedules, overdue items, and recent service history will appear here."
-          />
-        </div>
+        <Card className="lg:col-span-2">
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <div>
+              <CardTitle>{t.dashboard.maintenanceOverview}</CardTitle>
+              <CardDescription>{t.dashboard.maintenanceOverviewDesc}</CardDescription>
+            </div>
+            <Link to="/maintenance">
+              <Button variant="outline" size="sm">
+                {t.dashboard.viewAll} ({schedules.length})
+              </Button>
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {schedules.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-border px-4 py-8 text-center">
+                <Wrench className="mb-2 h-6 w-6 text-muted-foreground" aria-hidden="true" />
+                <p className="text-sm font-medium text-foreground">
+                  {t.dashboard.noSchedulesTitle}
+                </p>
+                <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+                  {t.dashboard.noSchedulesDesc}
+                </p>
+                <Link to="/maintenance" className="mt-4">
+                  <Button size="sm" variant="secondary">
+                    {t.dashboard.configureSchedules}
+                  </Button>
+                </Link>
+              </div>
+            ) : priorityItems.length === 0 ? (
+              <div className="flex items-center gap-3 rounded-md bg-status-ok px-4 py-3 text-sm text-status-ok-foreground">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t.dashboard.allUpToDate}</span>
+              </div>
+            ) : (
+              <div className="divide-y divide-border">
+                {priorityItems.slice(0, 6).map((item) => (
+                  <div
+                    key={item.schedule.id}
+                    className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-medium text-foreground">
+                          {item.schedule.itemName}
+                        </span>
+                        <StatusBadge status={item.status} />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {item.mileage.nextDueOdometerKm !== null
+                          ? `${t.dashboard.mileageDue} ${formatOdometer(item.mileage.nextDueOdometerKm, language)}`
+                          : null}
+                        {item.mileage.nextDueOdometerKm !== null && item.time.nextDueDate
+                          ? ' · '
+                          : null}
+                        {item.time.nextDueDate
+                          ? `${t.dashboard.dateDue} ${formatDate(item.time.nextDueDate, language)}`
+                          : null}
+                        {item.missingDataReasons.length > 0
+                          ? ` ${item.missingDataReasons[0]}`
+                          : null}
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setPresetSchedule(item.schedule)
+                        setRecordDialogOpen(true)
+                      }}
+                    >
+                      {t.dashboard.logService}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Maintenance Status Legend</CardTitle>
-            <CardDescription>
-              Deterministic statuses calculated from your schedules, service history, and mileage.
-            </CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <div>
+              <CardTitle>{t.dashboard.recentService}</CardTitle>
+              <CardDescription>{t.dashboard.recentServiceDesc}</CardDescription>
+            </div>
+            <Link to="/maintenance">
+              <Button variant="ghost" size="sm">
+                {t.common.all}
+              </Button>
+            </Link>
           </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div className="flex items-center justify-between gap-2">
-              <Badge variant="ok">Up to Date</Badge>
-              <span className="text-xs text-muted-foreground">Above due-soon thresholds</span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <Badge variant="soon">Due Soon</Badge>
-              <span className="text-xs text-muted-foreground">Approaching km or date threshold</span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <Badge variant="due">Due</Badge>
-              <span className="text-xs text-muted-foreground">Configured threshold reached</span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <Badge variant="overdue">Overdue</Badge>
-              <span className="text-xs text-muted-foreground">Configured threshold passed</span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <Badge variant="unknown">Unknown</Badge>
-              <span className="text-xs text-muted-foreground">Needs baseline or odometer data</span>
-            </div>
+          <CardContent>
+            {recentRecords.length === 0 ? (
+              <p className="py-6 text-sm text-muted-foreground">{t.dashboard.noServiceYet}</p>
+            ) : (
+              <ul className="divide-y divide-border text-sm">
+                {recentRecords.map((record) => (
+                  <li key={record.id} className="py-2.5 first:pt-0 last:pb-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-medium text-foreground">{record.title}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatDate(record.serviceDate, language)}
+                          {record.odometerKm !== null
+                            ? ` · ${formatOdometer(record.odometerKm, language)}`
+                            : ''}
+                        </p>
+                      </div>
+                      {record.costAmount !== null ? (
+                        <Badge variant="secondary">
+                          {formatCurrency(
+                            record.costAmount,
+                            record.currencyCode ?? defaultCurrency,
+                            language,
+                          )}
+                        </Badge>
+                      ) : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </CardContent>
         </Card>
       </div>
+
+      <OdometerHistoryCard vehicleId={activeVehicle.id} limit={5} />
+
+      <OdometerFormDialog
+        open={odometerModalOpen}
+        onClose={() => setOdometerModalOpen(false)}
+        existingReadings={readings}
+        onSubmit={handleAddOdometer}
+      />
+
+      <RecordFormDialog
+        open={recordDialogOpen}
+        onClose={() => setRecordDialogOpen(false)}
+        schedules={schedules}
+        existingReadings={readings}
+        defaultCurrency={defaultCurrency}
+        presetSchedule={presetSchedule}
+        onSubmit={handleLogService}
+      />
     </div>
   )
 }

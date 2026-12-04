@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -45,6 +47,7 @@
 }
 
 :root {
+  color-scheme: light;
   --radius: 0.5rem;
   --background: oklch(0.985 0.002 247.839);
   --foreground: oklch(0.145 0.015 256.848);
@@ -81,6 +84,45 @@
   --status-overdue-foreground: oklch(0.47 0.18 25);
   --status-unknown: oklch(0.94 0.008 256);
   --status-unknown-foreground: oklch(0.43 0.015 256);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.145 0.014 256.848);
+  --foreground: oklch(0.96 0.006 256.848);
+  --card: oklch(0.185 0.016 256.848);
+  --card-foreground: oklch(0.96 0.006 256.848);
+  --popover: oklch(0.185 0.016 256.848);
+  --popover-foreground: oklch(0.96 0.006 256.848);
+  --primary: oklch(0.92 0.01 256.848);
+  --primary-foreground: oklch(0.16 0.02 256.848);
+  --secondary: oklch(0.25 0.018 256.848);
+  --secondary-foreground: oklch(0.95 0.006 256.848);
+  --muted: oklch(0.235 0.015 256.848);
+  --muted-foreground: oklch(0.71 0.016 256.848);
+  --accent: oklch(0.265 0.018 256.848);
+  --accent-foreground: oklch(0.96 0.006 256.848);
+  --destructive: oklch(0.62 0.21 25);
+  --destructive-foreground: oklch(0.985 0.002 247.839);
+  --border: oklch(0.29 0.018 256.848);
+  --input: oklch(0.32 0.018 256.848);
+  --ring: oklch(0.65 0.03 256.848);
+  --sidebar: oklch(0.165 0.015 256.848);
+  --sidebar-foreground: oklch(0.91 0.008 256.848);
+  --sidebar-border: oklch(0.27 0.016 256.848);
+  --sidebar-accent: oklch(0.24 0.018 256.848);
+  --sidebar-accent-foreground: oklch(0.97 0.006 256.848);
+
+  --status-ok: oklch(0.27 0.06 152);
+  --status-ok-foreground: oklch(0.84 0.12 152);
+  --status-soon: oklch(0.3 0.065 82);
+  --status-soon-foreground: oklch(0.88 0.11 84);
+  --status-due: oklch(0.3 0.07 52);
+  --status-due-foreground: oklch(0.87 0.13 55);
+  --status-overdue: oklch(0.3 0.08 25);
+  --status-overdue-foreground: oklch(0.86 0.14 25);
+  --status-unknown: oklch(0.26 0.012 256);
+  --status-unknown-foreground: oklch(0.78 0.014 256);
 }
 
 @layer base {
