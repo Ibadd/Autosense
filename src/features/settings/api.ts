@@ -25,6 +25,8 @@ export const profileSettingsSchema = z.object({
     .refine((val) => Number.isInteger(val) && val >= 0 && val <= 365, {
       message: 'Enter a whole number of days (0 to 365)',
     }),
+  remindersEnabled: z.boolean().default(true),
+  browserNotificationsEnabled: z.boolean().default(false),
 })
 
 export type ProfileSettingsInput = z.input<typeof profileSettingsSchema>
@@ -36,6 +38,8 @@ function mapProfileRow(row: ProfileRow): UserProfile {
     defaultCurrency: row.default_currency,
     defaultDueSoonKm: row.default_due_soon_km,
     defaultDueSoonDays: row.default_due_soon_days,
+    remindersEnabled: row.reminders_enabled ?? true,
+    browserNotificationsEnabled: row.browser_notifications_enabled ?? false,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -66,6 +70,8 @@ export async function upsertUserProfile(
         default_currency: values.defaultCurrency,
         default_due_soon_km: values.defaultDueSoonKm,
         default_due_soon_days: values.defaultDueSoonDays,
+        reminders_enabled: values.remindersEnabled,
+        browser_notifications_enabled: values.browserNotificationsEnabled,
       },
       { onConflict: 'user_id' },
     )

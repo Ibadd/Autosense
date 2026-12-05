@@ -29,11 +29,17 @@ export function SettingsPage() {
 
   const [saveMessage, setSaveMessage] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [notifPermission, setNotifPermission] = useState<string>(() =>
+    typeof window !== 'undefined' && 'Notification' in window
+      ? window.Notification.permission
+      : 'unsupported',
+  )
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<ProfileSettingsInput, unknown, ProfileSettingsValues>({
     resolver: zodResolver(profileSettingsSchema),
@@ -41,6 +47,8 @@ export function SettingsPage() {
       defaultCurrency: 'USD',
       defaultDueSoonKm: '500',
       defaultDueSoonDays: '14',
+      remindersEnabled: true,
+      browserNotificationsEnabled: false,
     },
   })
 
@@ -50,9 +58,26 @@ export function SettingsPage() {
         defaultCurrency: profile.defaultCurrency,
         defaultDueSoonKm: String(profile.defaultDueSoonKm),
         defaultDueSoonDays: String(profile.defaultDueSoonDays),
+        remindersEnabled: profile.remindersEnabled,
+        browserNotificationsEnabled: profile.browserNotificationsEnabled,
       })
     }
   }, [profile, reset])
+
+  const handleBrowserNotifChange = async (checked: boolean) => {
+    if (!checked) {
+      setValue('browserNotificationsEnabled', false)
+      return
+    }
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setNotifPermission('unsupported')
+      setValue('browserNotificationsEnabled', false)
+      return
+    }
+    const result = await window.Notification.requestPermission()
+    setNotifPermission(result)
+    setValue('browserNotificationsEnabled', result === 'granted')
+  }
 
   const onSubmit = async (values: ProfileSettingsValues) => {
     setSaveMessage(null)
@@ -210,6 +235,45 @@ export function SettingsPage() {
                     <p className="text-xs text-destructive">{errors.defaultDueSoonDays.message}</p>
                   ) : null}
                 </div>
+              </div>
+
+              <div className="space-y-2 border-t border-border pt-4">
+                <p className="text-xs font-medium text-foreground">{t.settings.remindersTitle}</p>
+                <p className="text-xs text-muted-foreground">{t.settings.remindersDesc}</p>
+                <label className="flex items-center gap-2 text-sm text-foreground">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-input"
+                    disabled={isLoading || isSubmitting}
+                    {...register('remindersEnabled')}
+                  />
+                  <span>{t.settings.enableInAppReminders}</span>
+                </label>
+
+                <label className="flex items-center gap-2 text-sm text-foreground">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-input"
+                    disabled={isLoading || isSubmitting || notifPermission === 'unsupported'}
+                    {...register('browserNotificationsEnabled', {
+                      onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+                        void handleBrowserNotifChange(event.target.checked)
+                      },
+                    })}
+                  />
+                  <span>{t.settings.enableBrowserNotifications}</span>
+                </label>
+                {notifPermission === 'unsupported' ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t.settings.browserNotifUnsupported}
+                  </p>
+                ) : notifPermission === 'denied' ? (
+                  <p className="text-xs text-destructive">{t.settings.browserNotifDenied}</p>
+                ) : notifPermission === 'granted' ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t.settings.browserNotifGranted}
+                  </p>
+                ) : null}
               </div>
 
               <Button type="submit" disabled={isLoading || isSubmitting}>

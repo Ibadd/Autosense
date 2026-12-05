@@ -111,6 +111,11 @@ describe('AppRoutes', () => {
       await screen.findByRole('heading', { level: 1, name: 'Expenses' }, { timeout: 5000 }),
     ).toBeInTheDocument()
 
+    await user.click(screen.getByRole('link', { name: 'Insights & OBD' }))
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Insights & OBD' }, { timeout: 5000 }),
+    ).toBeInTheDocument()
+
     await user.click(screen.getByRole('link', { name: 'Settings' }))
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Settings' }, { timeout: 5000 }),
@@ -145,6 +150,7 @@ describe('AppRoutes', () => {
     expect(screen.getByRole('link', { name: 'Garasi Saya' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Perawatan' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Pengeluaran' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Analitik & OBD' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Pengaturan' })).toBeInTheDocument()
   })
 

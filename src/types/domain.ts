@@ -13,6 +13,8 @@ export interface UserProfile {
   defaultCurrency: string
   defaultDueSoonKm: number
   defaultDueSoonDays: number
+  remindersEnabled: boolean
+  browserNotificationsEnabled: boolean
   createdAt: string
   updatedAt: string
 }
@@ -81,4 +83,49 @@ export interface MaintenanceRecord {
   notes: string | null
   createdAt: string
   updatedAt: string
+}
+
+export type ObdSensorKey =
+  | 'rpm'
+  | 'coolantTempC'
+  | 'speedKmh'
+  | 'intakeTempC'
+  | 'mafGs'
+  | 'stftPercent'
+  | 'ltftPercent'
+
+export interface ObdSamplePoint {
+  index: number
+  timestampLabel: string
+  rpm: number | null
+  coolantTempC: number | null
+  speedKmh: number | null
+  intakeTempC: number | null
+  mafGs: number | null
+  stftPercent: number | null
+  ltftPercent: number | null
+}
+
+export interface ObdMetricStats {
+  min: number
+  avg: number
+  max: number
+  count: number
+}
+
+export type ObdSummaryMetrics = Partial<Record<ObdSensorKey, ObdMetricStats>>
+
+export interface ObdImportSession {
+  id: string
+  ownerId: string
+  vehicleId: string
+  fileName: string
+  sourceApp: string | null
+  recordedAt: string
+  rowCount: number
+  dtcCodes: string[]
+  summaryMetrics: ObdSummaryMetrics
+  samples: ObdSamplePoint[]
+  notes: string | null
+  createdAt: string
 }

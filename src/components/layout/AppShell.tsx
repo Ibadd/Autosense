@@ -1,6 +1,7 @@
 import { Suspense, useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import {
+  Activity,
   Car,
   Gauge,
   Languages,
@@ -21,6 +22,7 @@ import { Separator } from '@/components/ui/separator'
 import { useAuth } from '@/features/auth/useAuth'
 import { useLanguage } from '@/features/preferences/useLanguage'
 import { useTheme } from '@/features/preferences/useTheme'
+import { ReminderBell } from '@/features/reminders/ReminderBell'
 import { useActiveVehicle } from '@/features/vehicles/useActiveVehicle'
 import { env } from '@/lib/env'
 import { formatVehicleTitle } from '@/lib/format'
@@ -38,6 +40,7 @@ function NavList({ onNavigate }: NavListProps) {
     { to: '/garage', label: t.nav.garage, icon: Car },
     { to: '/maintenance', label: t.nav.maintenance, icon: Wrench },
     { to: '/expenses', label: t.nav.expenses, icon: Receipt },
+    { to: '/insights', label: t.nav.insights, icon: Activity },
     { to: '/settings', label: t.nav.settings, icon: Settings },
   ] as const
 
@@ -199,6 +202,8 @@ export function AppShell() {
                 {t.common.noActiveVehicle}
               </span>
             )}
+
+            <ReminderBell />
 
             <Button
               variant="outline"

@@ -1,5 +1,9 @@
 import { validateReceiptFile } from '@/features/maintenance/schemas'
 import {
+  parseAiMaintenanceInsights,
+  type AiMaintenanceInsights,
+} from '@/lib/ai/insightsSchema'
+import {
   parseReceiptExtraction,
   parseSmartServiceExtraction,
   type ReceiptExtraction,
@@ -183,6 +187,41 @@ export async function extractReceiptData(params: {
 
   return {
     extraction,
+    meta: payload.meta ?? null,
+  }
+}
+
+export async function fetchAiMaintenanceInsights(params: {
+  vehicleLabel: string
+  language: AppLanguage
+  snapshot: Record<string, unknown>
+}): Promise<{ insights: AiMaintenanceInsights; meta: AiExtractionMeta | null }> {
+  if (!supabase) {
+    throw new AiFeatureError('Supabase is not configured.', 'SUPABASE_NOT_CONFIGURED')
+  }
+
+  const { data, error } = await supabase.functions.invoke('ai-maintenance-insights', {
+    body: {
+      vehicleLabel: params.vehicleLabel,
+      language: params.language,
+      snapshot: params.snapshot,
+    },
+  })
+
+  if (error) {
+    throw await parseEdgeFunctionError(error, 'Unable to generate AI maintenance insights.')
+  }
+
+  const payload = data as { insights?: unknown; meta?: AiExtractionMeta } | null
+  if (!payload || !payload.insights) {
+    throw new AiFeatureError(
+      'AI service returned an empty insights response.',
+      'INVALID_EXTRACTION',
+    )
+  }
+
+  return {
+    insights: parseAiMaintenanceInsights(payload.insights),
     meta: payload.meta ?? null,
   }
 }

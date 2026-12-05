@@ -15,6 +15,8 @@ export interface Database {
           default_currency: string
           default_due_soon_km: number
           default_due_soon_days: number
+          reminders_enabled: boolean
+          browser_notifications_enabled: boolean
           created_at: string
           updated_at: string
         }
@@ -23,6 +25,8 @@ export interface Database {
           default_currency?: string
           default_due_soon_km?: number
           default_due_soon_days?: number
+          reminders_enabled?: boolean
+          browser_notifications_enabled?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -31,6 +35,8 @@ export interface Database {
           default_currency?: string
           default_due_soon_km?: number
           default_due_soon_days?: number
+          reminders_enabled?: boolean
+          browser_notifications_enabled?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -251,6 +257,59 @@ export interface Database {
         Relationships: [
           {
             foreignKeyName: 'maintenance_records_vehicle_id_owner_id_fkey'
+            columns: ['vehicle_id', 'owner_id']
+            isOneToOne: false
+            referencedRelation: 'vehicles'
+            referencedColumns: ['id', 'owner_id']
+          },
+        ]
+      }
+      obd_import_sessions: {
+        Row: {
+          id: string
+          owner_id: string
+          vehicle_id: string
+          file_name: string
+          source_app: string | null
+          recorded_at: string
+          row_count: number
+          dtc_codes: string[]
+          summary_metrics: Json
+          samples: Json
+          notes: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          vehicle_id: string
+          file_name: string
+          source_app?: string | null
+          recorded_at: string
+          row_count: number
+          dtc_codes?: string[]
+          summary_metrics?: Json
+          samples?: Json
+          notes?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          vehicle_id?: string
+          file_name?: string
+          source_app?: string | null
+          recorded_at?: string
+          row_count?: number
+          dtc_codes?: string[]
+          summary_metrics?: Json
+          samples?: Json
+          notes?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'obd_import_sessions_vehicle_owner_fkey'
             columns: ['vehicle_id', 'owner_id']
             isOneToOne: false
             referencedRelation: 'vehicles'

@@ -36,6 +36,9 @@ const MaintenancePage = lazy(() =>
 const ExpensesPage = lazy(() =>
   import('@/features/expenses/ExpensesPage').then((m) => ({ default: m.ExpensesPage })),
 )
+const InsightsPage = lazy(() =>
+  import('@/features/insights/InsightsPage').then((m) => ({ default: m.InsightsPage })),
+)
 const SettingsPage = lazy(() =>
   import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 )
@@ -67,6 +70,7 @@ export function AppRoutes() {
             <Route path="/garage/:vehicleId" element={<VehicleDetailPage />} />
             <Route path="/maintenance" element={<MaintenancePage />} />
             <Route path="/expenses" element={<ExpensesPage />} />
+            <Route path="/insights" element={<InsightsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

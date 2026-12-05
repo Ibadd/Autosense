@@ -19,6 +19,7 @@ Run the migration files in order:
 1. `supabase/migrations/20261204000001_initial_schema.sql`
 2. `supabase/migrations/20261204000002_receipts_storage.sql`
 3. `supabase/migrations/20261204000003_grant_authenticated_table_privileges.sql`
+4. `supabase/migrations/20261205000001_phase5_obd_and_reminders.sql`
 
 ## 3. Authentication URLs
 In **Authentication → URL Configuration**:
@@ -30,8 +31,8 @@ Create two test accounts and confirm:
 - User A can create, view, edit, and delete their own vehicles and odometer readings.
 - User B sees zero of User A's vehicles and cannot read, update, or delete User A's records by ID.
 
-## 5. Deploy Phase 4 AI Edge Functions (Optional AI Features)
-Smart Service Entry and Receipt Extraction run exclusively on Supabase Edge Functions so your LLM API key never touches the browser.
+## 5. Deploy Phase 4 & Phase 5 AI Edge Functions (Optional AI Features)
+Smart Service Entry, Receipt Extraction, and Maintenance Insights run exclusively on Supabase Edge Functions so your LLM API key never touches the browser.
 
 1. Set **one** provider API key in Supabase Edge Function secrets (Gemini supports both text and JPEG/PNG/WebP/PDF receipts natively):
    ```bash
@@ -43,9 +44,10 @@ Smart Service Entry and Receipt Extraction run exclusively on Supabase Edge Func
    # Optional overrides:
    # npx supabase secrets set AI_BASE_URL="https://api.openai.com/v1" AI_MODEL="gpt-4o-mini"
    ```
-2. Deploy both Edge Functions to your linked project (each function validates the caller's Supabase session directly against Supabase Auth):
+2. Deploy the Edge Functions to your linked project (each function validates the caller's Supabase session directly against Supabase Auth):
    ```bash
    npx supabase functions deploy ai-smart-service-entry --no-verify-jwt
    npx supabase functions deploy ai-extract-receipt --no-verify-jwt
+   npx supabase functions deploy ai-maintenance-insights --no-verify-jwt
    ```
 3. All manual maintenance, schedule, odometer, receipt upload, and expense features continue to work with zero AI configuration.

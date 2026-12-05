@@ -9,14 +9,14 @@ Vehicle maintenance management platform for tracking vehicles, odometer logs, co
 - **Vehicle-agnostic:** Works with any vehicle make, model, year, or custom component schedule.
 - **Incremental delivery:** Built in testable phases; AI assists with structured data entry and receipt extraction behind secure server-side Edge Functions, always requiring user confirmation before saving.
 
-## Tech Stack (Phases 0–4)
+## Tech Stack (Phases 0–5)
 
 - React + TypeScript + Vite (with route-level code splitting and React Error Boundary)
 - Tailwind CSS v4 (Light / Dark / System themes) + shadcn/ui component conventions + Lucide icons
 - English & Bahasa Indonesia localization (`EN` / `ID`)
-- Recharts (maintenance status breakdown, odometer progression, monthly spend, and category share charts)
+- Recharts (maintenance status, odometer progression, monthly spend, category share, and OBD-II sensor telemetry charts)
 - React Router
-- Supabase (PostgreSQL, Auth, Row Level Security, Private Receipts Storage, Edge Functions for Phase 4 AI) + TanStack Query
+- Supabase (PostgreSQL, Auth, Row Level Security, Private Receipts Storage, Edge Functions for AI Smart Entry, Receipt Extraction & Maintenance Insights) + TanStack Query
 - Zod + React Hook Form + date-fns
 - Vitest + React Testing Library
 
@@ -76,4 +76,5 @@ supabase/           # Versioned PostgreSQL migrations and RLS setup
 - [Project Master Plan](docs/PROJECT_MASTER_PLAN.md)
 - [ADR-001: Foundation, Schema & Rules](docs/ADR-001-foundation-and-schema.md)
 - [ADR-002: Phase 4 AI Integration](docs/ADR-002-phase4-ai-integration.md)
+- [ADR-003: Phase 5 OBD, Insights & Reminders](docs/ADR-003-phase5-obd-insights-reminders.md)
 - [Supabase Setup, Migrations & Edge Functions](supabase/README.md)
