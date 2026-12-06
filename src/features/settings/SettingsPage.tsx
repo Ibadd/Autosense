@@ -18,6 +18,7 @@ import {
   type ProfileSettingsValues,
 } from '@/features/settings/api'
 import { useUpdateUserProfile, useUserProfile } from '@/features/settings/hooks'
+import { PlanUsageCard } from '@/features/settings/PlanUsageCard'
 import { getErrorMessage } from '@/lib/errors'
 
 export function SettingsPage() {
@@ -283,6 +284,8 @@ export function SettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <PlanUsageCard planTier={profile?.planTier ?? 'free'} />
     </div>
   )
 }

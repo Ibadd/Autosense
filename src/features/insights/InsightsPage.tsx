@@ -12,6 +12,7 @@ import {
   Gauge,
   Receipt,
   Sparkles,
+  Stethoscope,
   Trash2,
   Upload,
   Wrench,
@@ -28,6 +29,7 @@ import {
   fetchAiMaintenanceInsights,
   type AiExtractionMeta,
 } from '@/features/ai/api'
+import { DiagnosticsWorkbench } from '@/features/diagnostics/DiagnosticsWorkbench'
 import {
   useMaintenanceRecords,
   useMaintenanceSchedules,
@@ -38,6 +40,7 @@ import {
   useDeleteObdSession,
   useObdSessions,
 } from '@/features/obd/hooks'
+import { LiveObdPanel } from '@/features/obd/LiveObdPanel'
 import { ObdChartsPanel } from '@/features/obd/ObdChartsPanel'
 import { ObdImportDialog } from '@/features/obd/ObdImportDialog'
 import { useOdometerReadings } from '@/features/odometer/hooks'
@@ -64,7 +67,7 @@ import {
 } from '@/lib/reminders'
 import type { ObdImportSession } from '@/types/domain'
 
-type InsightsTab = 'analytics' | 'obd' | 'reminders'
+type InsightsTab = 'analytics' | 'obd' | 'diagnostics' | 'reminders'
 
 function downloadSampleCsv() {
   const blob = new Blob([generateSampleObdCsv()], { type: 'text/csv;charset=utf-8' })
@@ -319,6 +322,14 @@ export function InsightsPage() {
         >
           <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
           {t.insights.obdTab} ({obdSessions.length})
+        </Button>
+        <Button
+          variant={tab === 'diagnostics' ? 'default' : 'ghost'}
+          size="sm"
+          onClick={() => setTab('diagnostics')}
+        >
+          <Stethoscope className="h-3.5 w-3.5" aria-hidden="true" />
+          {t.phase6.diagTab}
         </Button>
         <Button
           variant={tab === 'reminders' ? 'default' : 'ghost'}
@@ -665,6 +676,13 @@ export function InsightsPage() {
         </div>
       ) : tab === 'obd' ? (
         <div className="space-y-6">
+          <LiveObdPanel
+            onSaveSession={async (input) => {
+              const created = await createObdSession.mutateAsync(input)
+              setSelectedSessionId(created.id)
+            }}
+          />
+
           {obdError || deleteError ? (
             <Alert variant="destructive">
               {deleteError ?? getErrorMessage(obdError, 'Unable to load OBD-II sessions.')}
@@ -751,6 +769,14 @@ export function InsightsPage() {
             </>
           )}
         </div>
+      ) : tab === 'diagnostics' ? (
+        <DiagnosticsWorkbench
+          vehicle={activeVehicle}
+          latestReading={latestReading}
+          evaluatedSchedules={evaluation.items}
+          records={records}
+          obdSessions={obdSessions}
+        />
       ) : (
         <div className="space-y-4">
           <Card>

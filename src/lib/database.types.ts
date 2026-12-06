@@ -17,6 +17,7 @@ export interface Database {
           default_due_soon_days: number
           reminders_enabled: boolean
           browser_notifications_enabled: boolean
+          plan_tier: 'free' | 'pro'
           created_at: string
           updated_at: string
         }
@@ -27,6 +28,7 @@ export interface Database {
           default_due_soon_days?: number
           reminders_enabled?: boolean
           browser_notifications_enabled?: boolean
+          plan_tier?: 'free' | 'pro'
           created_at?: string
           updated_at?: string
         }
@@ -37,6 +39,7 @@ export interface Database {
           default_due_soon_days?: number
           reminders_enabled?: boolean
           browser_notifications_enabled?: boolean
+          plan_tier?: 'free' | 'pro'
           created_at?: string
           updated_at?: string
         }
@@ -316,6 +319,140 @@ export interface Database {
             referencedColumns: ['id', 'owner_id']
           },
         ]
+      }
+      maintenance_templates: {
+        Row: {
+          id: string
+          owner_id: string
+          name: string
+          vehicle_make: string | null
+          vehicle_model: string | null
+          year_range: string | null
+          engine_notes: string | null
+          source_reference: string
+          items: Json
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          name: string
+          vehicle_make?: string | null
+          vehicle_model?: string | null
+          year_range?: string | null
+          engine_notes?: string | null
+          source_reference: string
+          items?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          name?: string
+          vehicle_make?: string | null
+          vehicle_model?: string | null
+          year_range?: string | null
+          engine_notes?: string | null
+          source_reference?: string
+          items?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      diagnostic_sessions: {
+        Row: {
+          id: string
+          owner_id: string
+          vehicle_id: string
+          linked_obd_session_id: string | null
+          symptoms: string
+          symptom_tags: string[]
+          driving_context: string | null
+          safety_triage: 'stop_driving_now' | 'inspect_soon' | 'monitor_and_plan'
+          dtc_codes: string[]
+          deterministic_flags: Json
+          ai_result: Json
+          model_used: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          vehicle_id: string
+          linked_obd_session_id?: string | null
+          symptoms: string
+          symptom_tags?: string[]
+          driving_context?: string | null
+          safety_triage: 'stop_driving_now' | 'inspect_soon' | 'monitor_and_plan'
+          dtc_codes?: string[]
+          deterministic_flags?: Json
+          ai_result?: Json
+          model_used?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          vehicle_id?: string
+          linked_obd_session_id?: string | null
+          symptoms?: string
+          symptom_tags?: string[]
+          driving_context?: string | null
+          safety_triage?: 'stop_driving_now' | 'inspect_soon' | 'monitor_and_plan'
+          dtc_codes?: string[]
+          deterministic_flags?: Json
+          ai_result?: Json
+          model_used?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'diagnostic_sessions_vehicle_owner_fkey'
+            columns: ['vehicle_id', 'owner_id']
+            isOneToOne: false
+            referencedRelation: 'vehicles'
+            referencedColumns: ['id', 'owner_id']
+          },
+        ]
+      }
+      ai_usage_logs: {
+        Row: {
+          id: string
+          owner_id: string
+          feature:
+            | 'smart_service_entry'
+            | 'extract_receipt'
+            | 'maintenance_insights'
+            | 'vehicle_diagnostics'
+          model_used: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id?: string
+          feature:
+            | 'smart_service_entry'
+            | 'extract_receipt'
+            | 'maintenance_insights'
+            | 'vehicle_diagnostics'
+          model_used?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          feature?:
+            | 'smart_service_entry'
+            | 'extract_receipt'
+            | 'maintenance_insights'
+            | 'vehicle_diagnostics'
+          model_used?: string | null
+          created_at?: string
+        }
+        Relationships: []
       }
     }
     Views: Record<string, never>

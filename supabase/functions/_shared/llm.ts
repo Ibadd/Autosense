@@ -7,6 +7,7 @@ export interface LlmJsonRequest {
   systemPrompt: string
   userPrompt: string
   attachment?: LlmAttachment
+  timeoutMs?: number
 }
 
 export interface LlmJsonResult {
@@ -62,28 +63,45 @@ async function callGeminiJson(
   }
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey,
-    },
-    body: JSON.stringify({
-      system_instruction: {
-        parts: [{ text: req.systemPrompt }],
+  const controller = new AbortController()
+  const timeoutHandle = setTimeout(() => controller.abort(), req.timeoutMs ?? 25_000)
+  let response: Response
+  try {
+    response = await fetch(endpoint, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
       },
-      contents: [
-        {
-          role: 'user',
-          parts: userParts,
+      body: JSON.stringify({
+        system_instruction: {
+          parts: [{ text: req.systemPrompt }],
         },
-      ],
-      generationConfig: {
-        temperature: 0.1,
-        responseMimeType: 'application/json',
-      },
-    }),
-  })
+        contents: [
+          {
+            role: 'user',
+            parts: userParts,
+          },
+        ],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: 'application/json',
+        },
+      }),
+    })
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new LlmConfigError(
+        'AI request timed out before finishing. Please try again.',
+        'AI_TIMEOUT',
+        504,
+      )
+    }
+    throw err
+  } finally {
+    clearTimeout(timeoutHandle)
+  }
 
   if (!response.ok) {
     const detail = await response.text().catch(() => '')
@@ -150,22 +168,39 @@ async function callOpenAiCompatibleJson(
     : req.userPrompt
 
   const normalizedBase = baseUrl.replace(/\/+$/, '')
-  const response = await fetch(`${normalizedBase}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.1,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: req.systemPrompt },
-        { role: 'user', content: userContent },
-      ],
-    }),
-  })
+  const controller = new AbortController()
+  const timeoutHandle = setTimeout(() => controller.abort(), req.timeoutMs ?? 25_000)
+  let response: Response
+  try {
+    response = await fetch(`${normalizedBase}/chat/completions`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.1,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: req.systemPrompt },
+          { role: 'user', content: userContent },
+        ],
+      }),
+    })
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new LlmConfigError(
+        'AI request timed out before finishing. Please try again.',
+        'AI_TIMEOUT',
+        504,
+      )
+    }
+    throw err
+  } finally {
+    clearTimeout(timeoutHandle)
+  }
 
   if (!response.ok) {
     const detail = await response.text().catch(() => '')

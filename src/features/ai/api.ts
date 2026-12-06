@@ -1,4 +1,5 @@
 import { validateReceiptFile } from '@/features/maintenance/schemas'
+import { parseAiDiagnosticResult } from '@/lib/ai/diagnosticsSchema'
 import {
   parseAiMaintenanceInsights,
   type AiMaintenanceInsights,
@@ -12,7 +13,24 @@ import {
 import { getTodayIsoDate } from '@/lib/format'
 import type { AppLanguage } from '@/lib/i18n/translations'
 import { supabase } from '@/lib/supabase'
-import type { MaintenanceSchedule } from '@/types/domain'
+import type {
+  AiDiagnosticResult,
+  AiFeatureName,
+  MaintenanceSchedule,
+  SafetyTriageLevel,
+} from '@/types/domain'
+
+async function recordAiUsageBestEffort(feature: AiFeatureName, modelUsed?: string | null) {
+  if (!supabase) return
+  try {
+    await supabase.from('ai_usage_logs').insert({
+      feature,
+      model_used: modelUsed ?? null,
+    })
+  } catch {
+    // Usage telemetry must never block user-facing AI features
+  }
+}
 
 export interface AiExtractionMeta {
   provider: string
@@ -129,6 +147,8 @@ export async function extractSmartServiceEntry(params: {
     params.defaultCurrency,
   )
 
+  void recordAiUsageBestEffort('smart_service_entry', payload.meta?.model)
+
   return {
     extraction,
     meta: payload.meta ?? null,
@@ -185,6 +205,8 @@ export async function extractReceiptData(params: {
     params.defaultCurrency,
   )
 
+  void recordAiUsageBestEffort('extract_receipt', payload.meta?.model)
+
   return {
     extraction,
     meta: payload.meta ?? null,
@@ -220,8 +242,57 @@ export async function fetchAiMaintenanceInsights(params: {
     )
   }
 
+  void recordAiUsageBestEffort('maintenance_insights', payload.meta?.model)
+
   return {
     insights: parseAiMaintenanceInsights(payload.insights),
+    meta: payload.meta ?? null,
+  }
+}
+
+export async function runAiVehicleDiagnostics(params: {
+  vehicleLabel: string
+  language: AppLanguage
+  symptoms: string
+  symptomTags: string[]
+  drivingContext: string | null
+  dtcCodes: string[]
+  deterministicTriage: SafetyTriageLevel
+  snapshot: Record<string, unknown>
+}): Promise<{ diagnosis: AiDiagnosticResult; meta: AiExtractionMeta | null }> {
+  if (!supabase) {
+    throw new AiFeatureError('Supabase is not configured.', 'SUPABASE_NOT_CONFIGURED')
+  }
+
+  const { data, error } = await supabase.functions.invoke('ai-vehicle-diagnostics', {
+    body: {
+      vehicleLabel: params.vehicleLabel,
+      language: params.language,
+      symptoms: params.symptoms,
+      symptomTags: params.symptomTags,
+      drivingContext: params.drivingContext,
+      dtcCodes: params.dtcCodes,
+      deterministicTriage: params.deterministicTriage,
+      snapshot: params.snapshot,
+    },
+  })
+
+  if (error) {
+    throw await parseEdgeFunctionError(error, 'Unable to run AI diagnostic triage.')
+  }
+
+  const payload = data as { diagnosis?: unknown; meta?: AiExtractionMeta } | null
+  if (!payload || !payload.diagnosis) {
+    throw new AiFeatureError(
+      'AI service returned an empty diagnostic triage response.',
+      'INVALID_EXTRACTION',
+    )
+  }
+
+  void recordAiUsageBestEffort('vehicle_diagnostics', payload.meta?.model)
+
+  return {
+    diagnosis: parseAiDiagnosticResult(payload.diagnosis, params.deterministicTriage),
     meta: payload.meta ?? null,
   }
 }

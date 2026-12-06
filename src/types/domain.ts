@@ -8,6 +8,14 @@ export type MaintenanceStatus =
 
 export type OdometerSource = 'manual' | 'service_record' | 'import'
 
+export type PlanTier = 'free' | 'pro'
+
+export type AiFeatureName =
+  | 'smart_service_entry'
+  | 'extract_receipt'
+  | 'maintenance_insights'
+  | 'vehicle_diagnostics'
+
 export interface UserProfile {
   userId: string
   defaultCurrency: string
@@ -15,6 +23,7 @@ export interface UserProfile {
   defaultDueSoonDays: number
   remindersEnabled: boolean
   browserNotificationsEnabled: boolean
+  planTier: PlanTier
   createdAt: string
   updatedAt: string
 }
@@ -127,5 +136,87 @@ export interface ObdImportSession {
   summaryMetrics: ObdSummaryMetrics
   samples: ObdSamplePoint[]
   notes: string | null
+  createdAt: string
+}
+
+export interface MaintenanceTemplateItem {
+  itemName: string
+  category: string | null
+  intervalKm: number | null
+  intervalMonths: number | null
+  dueSoonThresholdKm: number | null
+  dueSoonThresholdDays: number | null
+  scheduleSourceNote: string | null
+}
+
+export interface MaintenanceTemplate {
+  id: string
+  ownerId: string
+  name: string
+  vehicleMake: string | null
+  vehicleModel: string | null
+  yearRange: string | null
+  engineNotes: string | null
+  sourceReference: string
+  items: MaintenanceTemplateItem[]
+  createdAt: string
+  updatedAt: string
+}
+
+export type SafetyTriageLevel = 'stop_driving_now' | 'inspect_soon' | 'monitor_and_plan'
+
+export interface DeterministicSafetyFlag {
+  code: string
+  severity: 'critical' | 'warning'
+  title: string
+  detail: string
+}
+
+export interface DiagnosticHypothesis {
+  title: string
+  likelihood: 'low' | 'moderate'
+  rationale: string
+  supportingEvidence: string[]
+  uncertaintyNote: string
+}
+
+export interface DiagnosticPhysicalCheck {
+  step: string
+  performer: 'owner_visual_only' | 'qualified_mechanic'
+  why: string
+}
+
+export interface AiDiagnosticResult {
+  safetyTriage: SafetyTriageLevel
+  safetyReason: string
+  summary: string
+  observedEvidence: string[]
+  possibleCauses: DiagnosticHypothesis[]
+  missingInformation: string[]
+  recommendedPhysicalChecks: DiagnosticPhysicalCheck[]
+  disclaimer: string
+}
+
+export interface DiagnosticSession {
+  id: string
+  ownerId: string
+  vehicleId: string
+  linkedObdSessionId: string | null
+  symptoms: string
+  symptomTags: string[]
+  drivingContext: string | null
+  safetyTriage: SafetyTriageLevel
+  dtcCodes: string[]
+  deterministicFlags: DeterministicSafetyFlag[]
+  aiResult: AiDiagnosticResult
+  modelUsed: string | null
+  createdAt: string
+}
+
+export interface AiUsageLog {
+  id: string
+  ownerId: string
+  feature: AiFeatureName
+  modelUsed: string | null
   createdAt: string
 }

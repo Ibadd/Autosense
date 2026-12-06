@@ -1,19 +1,36 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeft, Download, FileText, Pencil, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useDiagnosticSessions } from '@/features/diagnostics/hooks'
+import {
+  useMaintenanceRecords,
+  useMaintenanceSchedules,
+} from '@/features/maintenance/hooks'
+import { useObdSessions } from '@/features/obd/hooks'
+import { useOdometerReadings } from '@/features/odometer/hooks'
 import { OdometerHistoryCard } from '@/features/odometer/OdometerHistoryCard'
+import { getLatestOdometerReading } from '@/features/odometer/validation'
 import { useLanguage } from '@/features/preferences/useLanguage'
+import { useUserProfile } from '@/features/settings/hooks'
 import { DeleteVehicleDialog } from '@/features/vehicles/DeleteVehicleDialog'
 import { useDeleteVehicle, useUpdateVehicle } from '@/features/vehicles/hooks'
 import type { VehicleFormValues } from '@/features/vehicles/schemas'
 import { useActiveVehicle } from '@/features/vehicles/useActiveVehicle'
 import { VehicleFormDialog } from '@/features/vehicles/VehicleFormDialog'
-import { formatDate, formatVehicleSubtitle, formatVehicleTitle } from '@/lib/format'
+import { calculateMaintenanceExpenses } from '@/lib/expense-engine'
+import { buildVehicleDossierHtml, buildVehicleDossierJson } from '@/lib/export/dossier'
+import {
+  formatDate,
+  formatVehicleSubtitle,
+  formatVehicleTitle,
+  getTodayIsoDate,
+} from '@/lib/format'
+import { evaluateVehicleSchedules } from '@/lib/maintenance-engine'
 
 export function VehicleDetailPage() {
   const { vehicleId } = useParams<{ vehicleId: string }>()
@@ -27,6 +44,31 @@ export function VehicleDetailPage() {
   const [deleteOpen, setDeleteOpen] = useState(false)
 
   const vehicle = vehicles.find((item) => item.id === vehicleId) ?? null
+  const targetVehicleId = vehicle?.id ?? null
+
+  const { data: profile } = useUserProfile()
+  const { data: readings = [] } = useOdometerReadings(targetVehicleId)
+  const { data: schedules = [] } = useMaintenanceSchedules(targetVehicleId)
+  const { data: records = [] } = useMaintenanceRecords(targetVehicleId)
+  const { data: obdSessions = [] } = useObdSessions(targetVehicleId)
+  const { data: diagnosticSessions = [] } = useDiagnosticSessions(targetVehicleId)
+
+  const latestReading = getLatestOdometerReading(readings)
+  const defaultCurrency = profile?.defaultCurrency ?? 'USD'
+
+  const evaluation = useMemo(
+    () =>
+      evaluateVehicleSchedules(schedules, records, latestReading?.odometerKm ?? null, {
+        defaultDueSoonKm: profile?.defaultDueSoonKm,
+        defaultDueSoonDays: profile?.defaultDueSoonDays,
+      }),
+    [schedules, records, latestReading, profile],
+  )
+
+  const expenseReport = useMemo(
+    () => calculateMaintenanceExpenses(records, defaultCurrency),
+    [records, defaultCurrency],
+  )
 
   if (isLoading) {
     return <p className="py-10 text-sm text-muted-foreground">{t.garage.loadingVehicle}</p>
@@ -63,6 +105,50 @@ export function VehicleDetailPage() {
       setActiveVehicleId(null)
     }
     navigate('/garage', { replace: true })
+  }
+
+  const downloadFile = (content: string, mimeType: string, extension: string) => {
+    const slug = formatVehicleTitle(vehicle)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+    const blob = new Blob([content], { type: mimeType })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `autosense-${slug || 'vehicle'}-${getTodayIsoDate()}.${extension}`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
+  const handleExportHtmlDossier = () => {
+    const html = buildVehicleDossierHtml({
+      vehicle,
+      readings,
+      evaluatedSchedules: evaluation.items,
+      records,
+      expenseReport,
+      obdSessions,
+      diagnosticSessions,
+      language,
+    })
+    downloadFile(html, 'text/html;charset=utf-8', 'html')
+  }
+
+  const handleExportJsonBackup = () => {
+    const json = buildVehicleDossierJson({
+      vehicle,
+      readings,
+      evaluatedSchedules: evaluation.items,
+      records,
+      expenseReport,
+      obdSessions,
+      diagnosticSessions,
+      language,
+    })
+    downloadFile(json, 'application/json;charset=utf-8', 'json')
   }
 
   return (
@@ -148,6 +234,23 @@ export function VehicleDetailPage() {
       </Card>
 
       <OdometerHistoryCard vehicleId={vehicle.id} />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t.phase6.dossierTitle}</CardTitle>
+          <CardDescription>{t.phase6.dossierDesc}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={handleExportHtmlDossier}>
+            <FileText className="h-4 w-4" aria-hidden="true" />
+            {t.phase6.exportHtmlBtn}
+          </Button>
+          <Button variant="outline" onClick={handleExportJsonBackup}>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {t.phase6.exportJsonBtn}
+          </Button>
+        </CardContent>
+      </Card>
 
       <VehicleFormDialog
         open={editOpen}

@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ExternalLink,
   FileText,
+  LayoutTemplate,
   Pause,
   Pencil,
   Play,
@@ -29,6 +30,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { ReceiptExtractionDialog } from '@/features/ai/ReceiptExtractionDialog'
 import { SmartServiceEntryDialog } from '@/features/ai/SmartServiceEntryDialog'
+import { TemplatesDialog } from '@/features/templates/TemplatesDialog'
 import { getReceiptSignedUrl } from '@/features/maintenance/api'
 import { MAINTENANCE_CATEGORIES } from '@/features/maintenance/constants'
 import {
@@ -124,6 +126,7 @@ export function MaintenancePage() {
 
   const [smartEntryOpen, setSmartEntryOpen] = useState(false)
   const [receiptExtractionOpen, setReceiptExtractionOpen] = useState(false)
+  const [templatesOpen, setTemplatesOpen] = useState(false)
 
   const [actionError, setActionError] = useState<string | null>(null)
   const [openingReceiptId, setOpeningReceiptId] = useState<string | null>(null)
@@ -353,6 +356,14 @@ export function MaintenancePage() {
             >
               <ScanLine className="h-4 w-4" aria-hidden="true" />
               {t.ai.scanReceiptBtn}
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full px-2.5 text-xs sm:w-auto sm:px-4 sm:text-sm"
+              onClick={() => setTemplatesOpen(true)}
+            >
+              <LayoutTemplate className="h-4 w-4" aria-hidden="true" />
+              {t.phase6.templatesBtn}
             </Button>
             <Button
               variant="outline"
@@ -1017,6 +1028,13 @@ export function MaintenancePage() {
         existingReadings={readings}
         defaultCurrency={profile?.defaultCurrency ?? 'USD'}
         onConfirmSaveItem={handleCreateRecordFromAi}
+      />
+
+      <TemplatesDialog
+        open={templatesOpen}
+        onClose={() => setTemplatesOpen(false)}
+        vehicle={activeVehicle}
+        schedules={schedules}
       />
 
       <Dialog

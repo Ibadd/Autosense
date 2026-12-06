@@ -40,6 +40,7 @@ function mapProfileRow(row: ProfileRow): UserProfile {
     defaultDueSoonDays: row.default_due_soon_days,
     remindersEnabled: row.reminders_enabled ?? true,
     browserNotificationsEnabled: row.browser_notifications_enabled ?? false,
+    planTier: row.plan_tier === 'pro' ? 'pro' : 'free',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
