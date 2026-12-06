@@ -1,0 +1,121 @@
+/* AutoSense Service Worker — App Shell & Static Asset Offline Support
+ *
+ * Security & privacy guarantee:
+ * - Cross-origin requests (including Supabase Auth, PostgREST, Storage, Edge Functions,
+ *   and LLM providers) are NEVER cached by this Service Worker.
+ * - Only same-origin application shell files and hashed Vite assets are cached.
+ */
+
+const CACHE_VERSION = 'autosense-pwa-v1'
+const SHELL_CACHE = `${CACHE_VERSION}-shell`
+const ASSET_CACHE = `${CACHE_VERSION}-assets`
+
+const PRECACHE_URLS = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/favicon.svg',
+  '/pwa-192.png',
+  '/pwa-512.png',
+  '/apple-touch-icon.png',
+]
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(SHELL_CACHE).then((cache) => cache.addAll(PRECACHE_URLS)).catch(() => undefined),
+  )
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith('autosense-pwa-') && key !== SHELL_CACHE && key !== ASSET_CACHE)
+            .map((key) => caches.delete(key)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  )
+})
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting()
+  }
+})
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event
+  if (request.method !== 'GET') return
+
+  const url = new URL(request.url)
+
+  // Never intercept or cache cross-origin APIs (Supabase, AI endpoints, fonts, etc.)
+  if (url.origin !== self.location.origin) return
+
+  // Never cache service worker script itself
+  if (url.pathname === '/sw.js') return
+
+  // SPA navigation requests: Network-first, fall back to cached app shell
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone()
+            caches.open(SHELL_CACHE).then((cache) => cache.put('/index.html', copy)).catch(() => undefined)
+          }
+          return response
+        })
+        .catch(async () => {
+          const cachedShell = (await caches.match('/index.html')) || (await caches.match('/'))
+          if (cachedShell) return cachedShell
+          return new Response(
+            '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AutoSense — Offline</title><style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center}.box{max-width:420px}h1{font-size:20px;margin:0 0 8px}p{color:#94a3b8;font-size:14px;line-height:1.5}</style></head><body><div class="box"><h1>AutoSense is offline</h1><p>Reconnect to the internet once to refresh the app shell, then your cached vehicle data will remain viewable offline.</p></div></body></html>',
+            {
+              status: 503,
+              headers: { 'Content-Type': 'text/html; charset=utf-8' },
+            },
+          )
+        }),
+    )
+    return
+  }
+
+  // Immutable Vite hashed assets (/assets/*): Cache-first
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached
+        return fetch(request).then((response) => {
+          if (response && response.ok && response.type === 'basic') {
+            const copy = response.clone()
+            caches.open(ASSET_CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined)
+          }
+          return response
+        })
+      }),
+    )
+    return
+  }
+
+  // Same-origin icons, manifest, and static files: Stale-While-Revalidate
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      const networkFetch = fetch(request)
+        .then((response) => {
+          if (response && response.ok && response.type === 'basic') {
+            const copy = response.clone()
+            caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined)
+          }
+          return response
+        })
+        .catch(() => cached)
+
+      return cached || networkFetch
+    }),
+  )
+})

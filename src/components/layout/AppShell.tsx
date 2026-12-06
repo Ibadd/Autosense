@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router'
 import {
   Activity,
   Car,
+  Download,
   Gauge,
   Languages,
   LayoutDashboard,
@@ -22,6 +23,8 @@ import { Separator } from '@/components/ui/separator'
 import { useAuth } from '@/features/auth/useAuth'
 import { useLanguage } from '@/features/preferences/useLanguage'
 import { useTheme } from '@/features/preferences/useTheme'
+import { PwaStatusBanners } from '@/features/pwa/PwaStatusBanners'
+import { usePwa } from '@/features/pwa/usePwa'
 import { ReminderBell } from '@/features/reminders/ReminderBell'
 import { useActiveVehicle } from '@/features/vehicles/useActiveVehicle'
 import { env } from '@/lib/env'
@@ -74,6 +77,7 @@ export function AppShell() {
   const { vehicles, activeVehicle, setActiveVehicleId } = useActiveVehicle()
   const { resolvedTheme, toggleTheme } = useTheme()
   const { language, toggleLanguage, t } = useLanguage()
+  const { canInstall, promptInstall } = usePwa()
 
   return (
     <div className="min-h-screen overflow-x-clip bg-background text-foreground lg:flex">
@@ -94,6 +98,17 @@ export function AppShell() {
         </div>
         <Separator />
         <div className="space-y-2 p-4">
+          {canInstall ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => void promptInstall()}
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              {t.pwa.installBtn}
+            </Button>
+          ) : null}
           <p className="truncate text-xs text-muted-foreground" title={user?.email ?? undefined}>
             {user?.email ?? t.common.signedIn}
           </p>
@@ -146,6 +161,20 @@ export function AppShell() {
             </div>
             <Separator />
             <div className="space-y-2 p-4">
+              {canInstall ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    setMobileMenuOpen(false)
+                    void promptInstall()
+                  }}
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.pwa.installBtn}
+                </Button>
+              ) : null}
               <p className="truncate text-xs text-muted-foreground">
                 {user?.email ?? t.common.signedIn}
               </p>
@@ -235,6 +264,8 @@ export function AppShell() {
             </Button>
           </div>
         </header>
+
+        <PwaStatusBanners />
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 lg:px-8 lg:py-8">
           <Suspense fallback={<PageLoader />}>

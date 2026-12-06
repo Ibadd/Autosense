@@ -696,6 +696,37 @@ export const translations = {
       billingFoundationNote:
         'Billing is not enabled yet. All core tracking and Phase 6 features remain accessible during this preview.',
     },
+    pwa: {
+      offlineBanner:
+        'You are offline — viewing cached vehicle records. Saving changes and AI features require an internet connection.',
+      updateReadyTitle: 'Update available',
+      updateReadyDesc: 'A newer version of AutoSense is ready to load.',
+      reloadBtn: 'Reload',
+      installBtn: 'Install App',
+      cardTitle: 'App Installation & Offline Mode (PWA)',
+      cardDesc:
+        'Install AutoSense on your home screen or desktop and keep recent vehicle records viewable offline.',
+      onlineBadge: 'Online',
+      offlineBadge: 'Offline',
+      installedBadge: 'Installed App',
+      browserModeBadge: 'Browser Tab',
+      installSectionTitle: 'Install on This Device',
+      alreadyInstalledHint: 'AutoSense is already running as an installed app on this device.',
+      installReadyHint:
+        'Install AutoSense for full-screen launch and quick access from your home screen or dock.',
+      iosInstallHint:
+        'On iPhone/iPad Safari, tap the Share button and choose "Add to Home Screen" to install AutoSense.',
+      genericInstallHint:
+        'Use your browser menu ("Install app" or "Add to Home Screen") to install AutoSense when supported.',
+      installAcceptedNotice: 'AutoSense installation started.',
+      offlineCacheTitle: 'Offline Read Cache',
+      offlineCacheSummary:
+        '{count} dataset(s) cached locally ({size}) for offline viewing. Automatically cleared on sign out.',
+      clearCacheBtn: 'Clear Offline Cache',
+      cacheClearedNotice: 'Offline cache cleared from this device.',
+      checkUpdatesBtn: 'Check for Updates',
+      upToDateNotice: 'You are already running the latest version of AutoSense.',
+    },
   },
   id: {
     common: {
@@ -1388,6 +1419,37 @@ export const translations = {
       tierMonthlyAi: 'Bantuan asisten AI bulanan',
       billingFoundationNote:
         'Penagihan belum diaktifkan. Semua fitur inti dan Phase 6 tetap dapat digunakan selama pratinjau ini.',
+    },
+    pwa: {
+      offlineBanner:
+        'Anda sedang offline — menampilkan data kendaraan tersimpan. Menyimpan perubahan dan fitur AI memerlukan koneksi internet.',
+      updateReadyTitle: 'Pembaruan tersedia',
+      updateReadyDesc: 'Versi terbaru AutoSense siap dimuat.',
+      reloadBtn: 'Muat Ulang',
+      installBtn: 'Pasang Aplikasi',
+      cardTitle: 'Instalasi Aplikasi & Mode Offline (PWA)',
+      cardDesc:
+        'Pasang AutoSense di layar utama HP atau desktop dan simpan salinan baca data kendaraan saat tanpa sinyal.',
+      onlineBadge: 'Online',
+      offlineBadge: 'Offline',
+      installedBadge: 'Aplikasi Terpasang',
+      browserModeBadge: 'Tab Browser',
+      installSectionTitle: 'Pasang di Perangkat Ini',
+      alreadyInstalledHint: 'AutoSense sudah berjalan sebagai aplikasi terpasang di perangkat ini.',
+      installReadyHint:
+        'Pasang AutoSense untuk tampilan layar penuh dan akses cepat dari layar utama atau desktop.',
+      iosInstallHint:
+        'Di Safari iPhone/iPad, ketuk tombol Bagikan (Share) lalu pilih "Tambah ke Layar Utama" (Add to Home Screen).',
+      genericInstallHint:
+        'Gunakan menu browser ("Pasang aplikasi" / "Install app") untuk memasang AutoSense jika didukung.',
+      installAcceptedNotice: 'Instalasi AutoSense dimulai.',
+      offlineCacheTitle: 'Cache Baca Offline',
+      offlineCacheSummary:
+        '{count} kumpulan data tersimpan lokal ({size}) untuk dilihat saat offline. Otomatis dihapus saat keluar akun.',
+      clearCacheBtn: 'Hapus Cache Offline',
+      cacheClearedNotice: 'Cache offline dihapus dari perangkat ini.',
+      checkUpdatesBtn: 'Cek Pembaruan',
+      upToDateNotice: 'Anda sudah menggunakan versi terbaru AutoSense.',
     },
   },
 } as const

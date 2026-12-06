@@ -4,11 +4,14 @@ import { AppRoutes } from '@/app/router'
 import { AuthProvider } from '@/features/auth/AuthContext'
 import { LanguageProvider } from '@/features/preferences/LanguageProvider'
 import { ThemeProvider } from '@/features/preferences/ThemeProvider'
+import { PwaProvider } from '@/features/pwa/PwaContext'
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
+      gcTime: 1000 * 60 * 60 * 24,
+      networkMode: 'offlineFirst',
       retry: 1,
     },
   },
@@ -20,9 +23,11 @@ export function App() {
       <LanguageProvider>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
-            <BrowserRouter>
-              <AppRoutes />
-            </BrowserRouter>
+            <PwaProvider>
+              <BrowserRouter>
+                <AppRoutes />
+              </BrowserRouter>
+            </PwaProvider>
           </AuthProvider>
         </QueryClientProvider>
       </LanguageProvider>
