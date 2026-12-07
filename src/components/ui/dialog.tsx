@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useId, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -13,6 +14,8 @@ interface DialogProps {
 }
 
 export function Dialog({ open, onClose, title, description, children, className }: DialogProps) {
+  const titleId = useId()
+
   useEffect(() => {
     if (!open) return
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -20,23 +23,27 @@ export function Dialog({ open, onClose, title, description, children, className 
         onClose()
       }
     }
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
   }, [open, onClose])
 
   if (!open) return null
 
-  return (
+  const dialogNode = (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
     >
-      <button
-        type="button"
+      <div
+        aria-hidden="true"
         className="fixed inset-0 bg-foreground/40 backdrop-blur-[1px]"
-        aria-label="Close dialog"
         onClick={onClose}
       />
       <div
@@ -47,7 +54,7 @@ export function Dialog({ open, onClose, title, description, children, className 
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <h2 id="dialog-title" className="text-lg font-semibold tracking-tight text-foreground">
+            <h2 id={titleId} className="text-lg font-semibold tracking-tight text-foreground">
               {title}
             </h2>
             {description ? (
@@ -62,4 +69,6 @@ export function Dialog({ open, onClose, title, description, children, className 
       </div>
     </div>
   )
+
+  return typeof document !== 'undefined' ? createPortal(dialogNode, document.body) : dialogNode
 }
