@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from '@/features/auth/useAuth'
 import { useLanguage } from '@/features/preferences/useLanguage'
 import { useTheme, type ThemeMode } from '@/features/preferences/useTheme'
+import { ProactiveNotificationsCard } from '@/features/notifications/ProactiveNotificationsCard'
 import { PwaSettingsCard } from '@/features/pwa/PwaSettingsCard'
 import {
   profileSettingsSchema,
@@ -285,6 +286,8 @@ export function SettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <ProactiveNotificationsCard />
 
       <PlanUsageCard planTier={profile?.planTier ?? 'free'} />
 

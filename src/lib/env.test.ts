@@ -9,6 +9,7 @@ describe('parseEnv', () => {
       appName: 'AutoSense',
       supabaseUrl: null,
       supabaseAnonKey: null,
+      vapidPublicKey: null,
       isSupabaseConfigured: false,
     })
   })
@@ -24,6 +25,7 @@ describe('parseEnv', () => {
       appName: 'AutoSense Dev',
       supabaseUrl: 'https://example.supabase.co',
       supabaseAnonKey: 'public-anon-key',
+      vapidPublicKey: null,
       isSupabaseConfigured: true,
     })
   })

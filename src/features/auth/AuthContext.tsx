@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { AuthContext, type AuthContextValue } from '@/features/auth/useAuth'
 import { env } from '@/lib/env'
+import { unsubscribeLocalPush } from '@/lib/notifications/engine'
 import { clearAllOfflineCaches } from '@/lib/pwa/offlineCache'
 import { requireSupabase, supabase } from '@/lib/supabase'
 
@@ -67,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { needsEmailConfirmation: !data.session }
       },
       async signOut() {
+        await unsubscribeLocalPush()
         clearAllOfflineCaches()
         const client = requireSupabase()
         const { error } = await client.auth.signOut()

@@ -454,6 +454,117 @@ export interface Database {
         }
         Relationships: []
       }
+      notification_preferences: {
+        Row: {
+          user_id: string
+          web_push_enabled: boolean
+          email_enabled: boolean
+          notify_days_before: number[]
+          notify_km_before: number
+          preferred_hour_wib: number
+          preferred_language: 'en' | 'id'
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          user_id?: string
+          web_push_enabled?: boolean
+          email_enabled?: boolean
+          notify_days_before?: number[]
+          notify_km_before?: number
+          preferred_hour_wib?: number
+          preferred_language?: 'en' | 'id'
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          web_push_enabled?: boolean
+          email_enabled?: boolean
+          notify_days_before?: number[]
+          notify_km_before?: number
+          preferred_hour_wib?: number
+          preferred_language?: 'en' | 'id'
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          id: string
+          user_id: string
+          endpoint: string
+          p256dh: string
+          auth: string
+          user_agent: string | null
+          created_at: string
+          last_used_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string
+          endpoint: string
+          p256dh: string
+          auth: string
+          user_agent?: string | null
+          created_at?: string
+          last_used_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          endpoint?: string
+          p256dh?: string
+          auth?: string
+          user_agent?: string | null
+          created_at?: string
+          last_used_at?: string
+        }
+        Relationships: []
+      }
+      notification_delivery_logs: {
+        Row: {
+          id: string
+          user_id: string
+          vehicle_id: string | null
+          schedule_id: string | null
+          reminder_key: string | null
+          channel: 'web_push' | 'email'
+          trigger_type: 'h-7' | 'h-1' | 'km_threshold' | 'test'
+          dedupe_key: string
+          status: 'sent' | 'failed' | 'skipped'
+          error_message: string | null
+          sent_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          vehicle_id?: string | null
+          schedule_id?: string | null
+          reminder_key?: string | null
+          channel: 'web_push' | 'email'
+          trigger_type: 'h-7' | 'h-1' | 'km_threshold' | 'test'
+          dedupe_key: string
+          status: 'sent' | 'failed' | 'skipped'
+          error_message?: string | null
+          sent_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          vehicle_id?: string | null
+          schedule_id?: string | null
+          reminder_key?: string | null
+          channel?: 'web_push' | 'email'
+          trigger_type?: 'h-7' | 'h-1' | 'km_threshold' | 'test'
+          dedupe_key?: string
+          status?: 'sent' | 'failed' | 'skipped'
+          error_message?: string | null
+          sent_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: Record<string, never>
     Functions: Record<string, never>
