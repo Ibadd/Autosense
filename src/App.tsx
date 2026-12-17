@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter } from 'react-router'
+import { Analytics } from '@vercel/analytics/react'
 import { AppRoutes } from '@/app/router'
 import { AuthProvider } from '@/features/auth/AuthContext'
 import { LanguageProvider } from '@/features/preferences/LanguageProvider'
@@ -27,6 +28,7 @@ export function App() {
               <BrowserRouter>
                 <AppRoutes />
               </BrowserRouter>
+              <Analytics />
             </PwaProvider>
           </AuthProvider>
         </QueryClientProvider>
