@@ -178,6 +178,7 @@ function RecordFormContent({
             <Input
               id="rec-odometer"
               inputMode="numeric"
+              className="tabular-nums"
               placeholder="85200"
               {...register('odometerKm')}
             />
@@ -229,32 +230,35 @@ function RecordFormContent({
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="rec-cost">{t.maintenance.recordCostLabel}</Label>
-            <Input
-              id="rec-cost"
-              inputMode="decimal"
-              placeholder={t.common.optional}
-              {...register('costAmount')}
-            />
-            {errors.costAmount ? (
-              <p className="text-xs text-destructive">{errors.costAmount.message}</p>
-            ) : null}
+        <div className="space-y-4 rounded-xl border border-border/60 bg-muted/20 p-3.5 sm:p-4">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="rec-cost">{t.maintenance.recordCostLabel}</Label>
+              <Input
+                id="rec-cost"
+                inputMode="decimal"
+                className="tabular-nums"
+                placeholder={t.common.optional}
+                {...register('costAmount')}
+              />
+              {errors.costAmount ? (
+                <p className="text-xs text-destructive">{errors.costAmount.message}</p>
+              ) : null}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="rec-currency">{t.maintenance.currencyLabel}</Label>
+              <Input id="rec-currency" placeholder="USD / IDR" {...register('currencyCode')} />
+              {errors.currencyCode ? (
+                <p className="text-xs text-destructive">{errors.currencyCode.message}</p>
+              ) : null}
+            </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="rec-currency">{t.maintenance.currencyLabel}</Label>
-            <Input id="rec-currency" placeholder="USD / IDR" {...register('currencyCode')} />
-            {errors.currencyCode ? (
-              <p className="text-xs text-destructive">{errors.currencyCode.message}</p>
-            ) : null}
+            <Label htmlFor="rec-workshop">{t.maintenance.workshopLabel}</Label>
+            <Input id="rec-workshop" placeholder={t.common.optional} {...register('workshopName')} />
           </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="rec-workshop">{t.maintenance.workshopLabel}</Label>
-          <Input id="rec-workshop" placeholder={t.common.optional} {...register('workshopName')} />
         </div>
 
         <div className="space-y-1.5">

@@ -38,7 +38,7 @@ export function PlanUsageCard({ planTier }: PlanUsageCardProps) {
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-foreground">{t.phase6.monthlyAiUsageLabel}</span>
-            <span className="text-muted-foreground">
+            <span className="text-muted-foreground tabular-nums">
               {isLoading ? '—' : `${total} / ${allowance}`} ({t.phase6.softPreviewLabel})
             </span>
           </div>
@@ -50,27 +50,27 @@ export function PlanUsageCard({ planTier }: PlanUsageCardProps) {
           </div>
           {usage ? (
             <div className="grid grid-cols-2 gap-2 pt-1 text-xs text-muted-foreground sm:grid-cols-4">
-              <div className="rounded-md border border-border px-2.5 py-1.5">
+              <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2">
                 <p className="truncate">{t.phase6.usageSmartEntry}</p>
-                <p className="font-semibold text-foreground">
+                <p className="mt-0.5 font-semibold text-foreground tabular-nums">
                   {usage.byFeature.smart_service_entry}
                 </p>
               </div>
-              <div className="rounded-md border border-border px-2.5 py-1.5">
+              <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2">
                 <p className="truncate">{t.phase6.usageReceipt}</p>
-                <p className="font-semibold text-foreground">
+                <p className="mt-0.5 font-semibold text-foreground tabular-nums">
                   {usage.byFeature.extract_receipt}
                 </p>
               </div>
-              <div className="rounded-md border border-border px-2.5 py-1.5">
+              <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2">
                 <p className="truncate">{t.phase6.usageInsights}</p>
-                <p className="font-semibold text-foreground">
+                <p className="mt-0.5 font-semibold text-foreground tabular-nums">
                   {usage.byFeature.maintenance_insights}
                 </p>
               </div>
-              <div className="rounded-md border border-border px-2.5 py-1.5">
+              <div className="rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2">
                 <p className="truncate">{t.phase6.usageDiagnostics}</p>
-                <p className="font-semibold text-foreground">
+                <p className="mt-0.5 font-semibold text-foreground tabular-nums">
                   {usage.byFeature.vehicle_diagnostics}
                 </p>
               </div>

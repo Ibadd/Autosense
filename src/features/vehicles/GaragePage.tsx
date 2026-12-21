@@ -78,8 +78,17 @@ export function GaragePage() {
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[1, 2].map((item) => (
-            <Card key={item} className="h-44 animate-pulse bg-muted/40" />
+          {[1, 2, 3].map((item) => (
+            <Card key={item} className="p-5">
+              <div className="h-4 w-36 animate-pulse rounded bg-muted" />
+              <div className="mt-2 h-3 w-24 animate-pulse rounded bg-muted/70" />
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <div className="h-8 animate-pulse rounded bg-muted/50" />
+                <div className="h-8 animate-pulse rounded bg-muted/50" />
+                <div className="h-8 animate-pulse rounded bg-muted/50" />
+                <div className="h-8 animate-pulse rounded bg-muted/50" />
+              </div>
+            </Card>
           ))}
         </div>
       ) : vehicles.length === 0 ? (
@@ -101,43 +110,54 @@ export function GaragePage() {
             const subtitle = formatVehicleSubtitle(vehicle)
 
             return (
-              <Card key={vehicle.id} className="flex flex-col justify-between">
+              <Card
+                key={vehicle.id}
+                className="flex flex-col justify-between hover:border-border"
+              >
                 <CardHeader>
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <CardTitle>{formatVehicleTitle(vehicle)}</CardTitle>
-                      {subtitle ? <CardDescription className="mt-1">{subtitle}</CardDescription> : null}
+                    <div className="min-w-0">
+                      <CardTitle className="truncate">{formatVehicleTitle(vehicle)}</CardTitle>
+                      {subtitle ? (
+                        <CardDescription className="mt-1 truncate tabular-nums">
+                          {subtitle}
+                        </CardDescription>
+                      ) : null}
                     </div>
                     {isActive ? <Badge variant="ok">{t.common.active}</Badge> : null}
                   </div>
                 </CardHeader>
 
                 <CardContent>
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-lg bg-muted/35 p-3 text-xs">
                     <div>
                       <dt className="text-muted-foreground">{t.garage.engine}</dt>
-                      <dd className="font-medium text-foreground">{vehicle.engine ?? '—'}</dd>
+                      <dd className="mt-0.5 truncate font-medium text-foreground">
+                        {vehicle.engine ?? '—'}
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-muted-foreground">{t.garage.transmission}</dt>
-                      <dd className="font-medium text-foreground">
+                      <dd className="mt-0.5 truncate font-medium text-foreground">
                         {vehicle.transmission ?? '—'}
                       </dd>
                     </div>
                     <div>
                       <dt className="text-muted-foreground">{t.garage.fuel}</dt>
-                      <dd className="font-medium text-foreground">{vehicle.fuelType ?? '—'}</dd>
+                      <dd className="mt-0.5 truncate font-medium text-foreground">
+                        {vehicle.fuelType ?? '—'}
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-muted-foreground">{t.garage.plate}</dt>
-                      <dd className="font-medium text-foreground">
+                      <dd className="mt-0.5 truncate font-medium text-foreground tabular-nums">
                         {vehicle.licensePlate ?? '—'}
                       </dd>
                     </div>
                   </dl>
                 </CardContent>
 
-                <CardFooter className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+                <CardFooter className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-4">
                   <div className="flex items-center gap-2">
                     {!isActive ? (
                       <Button

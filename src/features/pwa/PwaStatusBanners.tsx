@@ -26,7 +26,7 @@ export function PwaStatusBanners() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-4 bottom-4 left-4 z-50 flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 text-xs shadow-lg sm:left-auto sm:max-w-sm"
+          className="fixed right-4 bottom-20 left-4 z-50 flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/95 p-3.5 text-xs shadow-xl backdrop-blur-md sm:left-auto sm:max-w-sm lg:bottom-4"
           style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
           <div className="min-w-0">

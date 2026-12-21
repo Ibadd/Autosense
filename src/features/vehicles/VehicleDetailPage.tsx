@@ -211,42 +211,44 @@ export function VehicleDetailPage() {
           <CardTitle>{t.garage.specsTitle}</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-            <div>
+          <dl className="grid gap-3.5 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
               <dt className="text-xs text-muted-foreground">{t.garage.make}</dt>
               <dd className="mt-0.5 font-medium">{vehicle.make}</dd>
             </div>
-            <div>
+            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
               <dt className="text-xs text-muted-foreground">{t.garage.model}</dt>
               <dd className="mt-0.5 font-medium">{vehicle.model}</dd>
             </div>
-            <div>
+            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
               <dt className="text-xs text-muted-foreground">{t.garage.modelYear}</dt>
-              <dd className="mt-0.5 font-medium">{vehicle.modelYear ?? '—'}</dd>
+              <dd className="mt-0.5 font-medium tabular-nums">{vehicle.modelYear ?? '—'}</dd>
             </div>
-            <div>
+            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
               <dt className="text-xs text-muted-foreground">{t.garage.variant}</dt>
               <dd className="mt-0.5 font-medium">{vehicle.variant ?? '—'}</dd>
             </div>
-            <div>
+            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
               <dt className="text-xs text-muted-foreground">{t.garage.engine}</dt>
               <dd className="mt-0.5 font-medium">{vehicle.engine ?? '—'}</dd>
             </div>
-            <div>
+            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
               <dt className="text-xs text-muted-foreground">{t.garage.transmission}</dt>
               <dd className="mt-0.5 font-medium">{vehicle.transmission ?? '—'}</dd>
             </div>
-            <div>
+            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
               <dt className="text-xs text-muted-foreground">{t.garage.fuelType}</dt>
               <dd className="mt-0.5 font-medium">{vehicle.fuelType ?? '—'}</dd>
             </div>
-            <div>
+            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
               <dt className="text-xs text-muted-foreground">{t.garage.licensePlate}</dt>
-              <dd className="mt-0.5 font-medium">{vehicle.licensePlate ?? '—'}</dd>
+              <dd className="mt-0.5 font-medium tabular-nums">{vehicle.licensePlate ?? '—'}</dd>
             </div>
-            <div>
+            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
               <dt className="text-xs text-muted-foreground">{t.garage.added}</dt>
-              <dd className="mt-0.5 font-medium">{formatDate(vehicle.createdAt, language)}</dd>
+              <dd className="mt-0.5 font-medium tabular-nums">
+                {formatDate(vehicle.createdAt, language)}
+              </dd>
             </div>
           </dl>
         </CardContent>

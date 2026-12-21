@@ -61,13 +61,13 @@ function MonthlySpendTooltip({
   if (!point) return null
 
   return (
-    <div className="rounded-md border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md">
-      <p className="font-medium">{formatMonth(point.month, language)}</p>
-      <p className="mt-1 font-semibold">
+    <div className="rounded-xl border border-border/70 bg-popover/95 px-3 py-2.5 text-xs text-popover-foreground shadow-lg backdrop-blur-xs">
+      <p className="font-medium text-muted-foreground">{formatMonth(point.month, language)}</p>
+      <p className="mt-1 text-sm font-semibold tracking-tight tabular-nums">
         {formatCurrency(point.total, currencyCode, language)}
       </p>
       {showBreakdown ? (
-        <div className="mt-1.5 space-y-1 border-t border-border pt-1.5">
+        <div className="mt-2 space-y-1 border-t border-border/60 pt-1.5">
           <div className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-1.5 text-muted-foreground">
               <span
@@ -76,7 +76,7 @@ function MonthlySpendTooltip({
               />
               {workshopLabel}
             </span>
-            <span className="font-medium">
+            <span className="font-medium tabular-nums">
               {formatCurrency(point.workshopTotal ?? 0, currencyCode, language)}
             </span>
           </div>
@@ -88,13 +88,13 @@ function MonthlySpendTooltip({
               />
               {selfPurchasedLabel}
             </span>
-            <span className="font-medium">
+            <span className="font-medium tabular-nums">
               {formatCurrency(point.selfPurchasedTotal ?? 0, currencyCode, language)}
             </span>
           </div>
         </div>
       ) : null}
-      <p className="mt-1 text-muted-foreground">
+      <p className="mt-1.5 text-muted-foreground tabular-nums">
         {point.count} {point.count === 1 ? recordSingular : recordPlural}
       </p>
     </div>
@@ -168,6 +168,7 @@ export function MonthlySpendChart({
                   <CartesianGrid
                     stroke="var(--chart-grid)"
                     strokeDasharray="3 3"
+                    strokeOpacity={0.55}
                     vertical={false}
                   />
                   <XAxis
@@ -206,15 +207,15 @@ export function MonthlySpendChart({
                         stackId="spend"
                         fill="var(--chart-1)"
                         radius={[0, 0, 0, 0]}
-                        maxBarSize={42}
+                        maxBarSize={40}
                         isAnimationActive={false}
                       />
                       <Bar
                         dataKey="selfPurchasedTotal"
                         stackId="spend"
                         fill="var(--chart-2)"
-                        radius={[4, 4, 0, 0]}
-                        maxBarSize={42}
+                        radius={[6, 6, 0, 0]}
+                        maxBarSize={40}
                         isAnimationActive={false}
                       />
                     </>
@@ -222,8 +223,8 @@ export function MonthlySpendChart({
                     <Bar
                       dataKey="total"
                       fill="var(--chart-1)"
-                      radius={[4, 4, 0, 0]}
-                      maxBarSize={42}
+                      radius={[6, 6, 0, 0]}
+                      maxBarSize={40}
                       isAnimationActive={false}
                     />
                   )}
@@ -260,7 +261,7 @@ function CategoryTooltip({
   if (!item) return null
 
   return (
-    <div className="rounded-md border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md">
+    <div className="rounded-xl border border-border/70 bg-popover/95 px-3 py-2 text-xs text-popover-foreground shadow-lg backdrop-blur-xs">
       <div className="flex items-center gap-2 font-medium">
         <span
           className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -268,10 +269,10 @@ function CategoryTooltip({
         />
         <span>{item.displayLabel}</span>
       </div>
-      <p className="mt-1 font-semibold">
+      <p className="mt-1 font-semibold tabular-nums">
         {formatCurrency(item.total, currencyCode, language)}
       </p>
-      <p className="text-muted-foreground">{item.sharePercent}%</p>
+      <p className="text-muted-foreground tabular-nums">{item.sharePercent}%</p>
     </div>
   )
 }
@@ -353,7 +354,7 @@ export function CategorySpendChart({
                         {formatCurrency(item.average, currencyCode, language)})
                       </span>
                     </span>
-                    <span className="shrink-0 font-medium text-foreground">
+                    <span className="shrink-0 font-medium text-foreground tabular-nums">
                       {formatCurrency(item.total, currencyCode, language)}
                     </span>
                   </div>

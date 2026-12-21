@@ -80,7 +80,7 @@ export function OdometerHistoryCard({ vehicleId, limit }: OdometerHistoryCardPro
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle>{t.odometer.title}</CardTitle>
-            <CardDescription>
+            <CardDescription className="tabular-nums">
               {latest
                 ? `${t.odometer.latestReadingPrefix} ${formatOdometer(latest.odometerKm, language)} ${t.odometer.onDate} ${formatDate(latest.readingDate, language)}`
                 : t.odometer.noReadingsYet}
@@ -123,7 +123,7 @@ export function OdometerHistoryCard({ vehicleId, limit }: OdometerHistoryCardPro
           ) : (
             <>
               {/* Mobile stacked cards */}
-              <div className="divide-y divide-border md:hidden">
+              <div className="divide-y divide-border/60 md:hidden">
                 {visibleReadings.map((reading) => (
                   <div
                     key={reading.id}
@@ -131,12 +131,12 @@ export function OdometerHistoryCard({ vehicleId, limit }: OdometerHistoryCardPro
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-foreground">
+                        <span className="font-semibold text-foreground tabular-nums">
                           {formatOdometer(reading.odometerKm, language)}
                         </span>
                         <Badge variant="secondary">{reading.source.replace('_', ' ')}</Badge>
                       </div>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-muted-foreground tabular-nums">
                         {formatDate(reading.readingDate, language)}
                       </p>
                       {reading.notes ? (
@@ -178,13 +178,16 @@ export function OdometerHistoryCard({ vehicleId, limit }: OdometerHistoryCardPro
                       <th className="pb-2 text-right font-medium">{t.odometer.actions}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody className="divide-y divide-border/60">
                     {visibleReadings.map((reading) => (
-                      <tr key={reading.id} className="align-middle">
-                        <td className="py-2.5 pr-4 whitespace-nowrap text-foreground">
+                      <tr
+                        key={reading.id}
+                        className="align-middle transition-colors duration-150 hover:bg-muted/35"
+                      >
+                        <td className="py-2.5 pr-4 whitespace-nowrap text-foreground tabular-nums">
                           {formatDate(reading.readingDate, language)}
                         </td>
-                        <td className="py-2.5 pr-4 whitespace-nowrap font-medium text-foreground">
+                        <td className="py-2.5 pr-4 whitespace-nowrap font-medium text-foreground tabular-nums">
                           {formatOdometer(reading.odometerKm, language)}
                         </td>
                         <td className="py-2.5 pr-4 whitespace-nowrap">

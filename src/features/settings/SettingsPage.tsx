@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Languages, LogOut, Monitor, Moon, Sun } from 'lucide-react'
+import { Languages, LogOut, Monitor, Moon, Palette, SlidersHorizontal, Sun, User } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -105,46 +105,65 @@ export function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{t.settings.appearanceTitle}</CardTitle>
-          <CardDescription>{t.settings.appearanceDesc}</CardDescription>
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
+              <Palette className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div>
+              <CardTitle>{t.settings.appearanceTitle}</CardTitle>
+              <CardDescription>{t.settings.appearanceDesc}</CardDescription>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="grid gap-6 md:grid-cols-2">
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <Label>{t.settings.themeLabel}</Label>
-            <div className="flex flex-wrap gap-2">
+            <div className="inline-flex flex-wrap gap-1 rounded-xl bg-muted/75 p-1 ring-1 ring-border/50">
               {themeOptions.map(({ value, label, icon: Icon }) => (
-                <Button
+                <button
                   key={value}
-                  variant={theme === value ? 'default' : 'outline'}
-                  size="sm"
+                  type="button"
                   onClick={() => setTheme(value)}
+                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
+                    theme === value
+                      ? 'bg-card text-foreground shadow-xs ring-1 ring-border/50'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
                 >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                   {label}
-                </Button>
+                </button>
               ))}
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <Label>{t.settings.languageLabel}</Label>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant={language === 'en' ? 'default' : 'outline'}
-                size="sm"
+            <div className="inline-flex flex-wrap gap-1 rounded-xl bg-muted/75 p-1 ring-1 ring-border/50">
+              <button
+                type="button"
                 onClick={() => setLanguage('en')}
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
+                  language === 'en'
+                    ? 'bg-card text-foreground shadow-xs ring-1 ring-border/50'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
               >
-                <Languages className="h-4 w-4" aria-hidden="true" />
+                <Languages className="h-3.5 w-3.5" aria-hidden="true" />
                 {t.settings.languageEn}
-              </Button>
-              <Button
-                variant={language === 'id' ? 'default' : 'outline'}
-                size="sm"
+              </button>
+              <button
+                type="button"
                 onClick={() => setLanguage('id')}
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
+                  language === 'id'
+                    ? 'bg-card text-foreground shadow-xs ring-1 ring-border/50'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
               >
-                <Languages className="h-4 w-4" aria-hidden="true" />
+                <Languages className="h-3.5 w-3.5" aria-hidden="true" />
                 {t.settings.languageId}
-              </Button>
+              </button>
             </div>
           </div>
         </CardContent>
@@ -153,21 +172,30 @@ export function SettingsPage() {
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>{t.settings.accountTitle}</CardTitle>
-            <CardDescription>{t.settings.accountDesc}</CardDescription>
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
+                <User className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div>
+                <CardTitle>{t.settings.accountTitle}</CardTitle>
+                <CardDescription>{t.settings.accountDesc}</CardDescription>
+              </div>
+            </div>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-muted-foreground">{t.settings.emailLabel}</span>
-              <span className="font-medium text-foreground">{user?.email ?? '—'}</span>
+            <div className="space-y-3 rounded-xl border border-border/60 bg-muted/25 p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">{t.settings.emailLabel}</span>
+                <span className="truncate font-medium text-foreground">{user?.email ?? '—'}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-3">
+                <span className="text-muted-foreground">{t.settings.supabaseLabel}</span>
+                <Badge variant={isConfigured ? 'ok' : 'unknown'}>
+                  {isConfigured ? t.settings.connected : t.settings.notConfigured}
+                </Badge>
+              </div>
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-muted-foreground">{t.settings.supabaseLabel}</span>
-              <Badge variant={isConfigured ? 'ok' : 'unknown'}>
-                {isConfigured ? t.settings.connected : t.settings.notConfigured}
-              </Badge>
-            </div>
-            <div className="pt-2">
+            <div>
               <Button variant="outline" onClick={() => void signOut()}>
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 {t.common.signOut}
@@ -178,8 +206,15 @@ export function SettingsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>{t.settings.regionalTitle}</CardTitle>
-            <CardDescription>{t.settings.regionalDesc}</CardDescription>
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
+                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div>
+                <CardTitle>{t.settings.regionalTitle}</CardTitle>
+                <CardDescription>{t.settings.regionalDesc}</CardDescription>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
             {error ? (
@@ -218,6 +253,7 @@ export function SettingsPage() {
                   <Input
                     id="settings-due-km"
                     inputMode="numeric"
+                    className="tabular-nums"
                     disabled={isLoading || isSubmitting}
                     {...register('defaultDueSoonKm')}
                   />
@@ -231,6 +267,7 @@ export function SettingsPage() {
                   <Input
                     id="settings-due-days"
                     inputMode="numeric"
+                    className="tabular-nums"
                     disabled={isLoading || isSubmitting}
                     {...register('defaultDueSoonDays')}
                   />

@@ -225,7 +225,7 @@ export function ProactiveNotificationsCard() {
             </CardTitle>
             <CardDescription>{t.settings.proactive.desc}</CardDescription>
           </div>
-          <Badge variant="outline">08:00 WIB</Badge>
+          <Badge variant="outline" className="tabular-nums">08:00 WIB</Badge>
         </div>
       </CardHeader>
 
@@ -244,7 +244,7 @@ export function ProactiveNotificationsCard() {
         {/* Channel toggles */}
         <div className="grid gap-4 md:grid-cols-2">
           {/* Web Push Channel */}
-          <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
+          <div className="space-y-3 rounded-xl border border-border/60 bg-muted/25 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -291,7 +291,7 @@ export function ProactiveNotificationsCard() {
           </div>
 
           {/* Email Channel */}
-          <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
+          <div className="space-y-3 rounded-xl border border-border/60 bg-muted/25 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -365,6 +365,7 @@ export function ProactiveNotificationsCard() {
             <Input
               id="proactive-km-threshold"
               inputMode="numeric"
+              className="tabular-nums"
               value={notifyKmBefore}
               disabled={disabled || updatePrefs.isPending}
               onChange={(e) => setNotifyKmDraft(e.target.value)}

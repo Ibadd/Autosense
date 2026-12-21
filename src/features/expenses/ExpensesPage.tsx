@@ -295,12 +295,22 @@ export function ExpensesPage() {
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[1, 2, 3, 4].map((n) => (
-              <Card key={n} className="h-28 animate-pulse bg-muted/40" />
+              <Card key={n} className="p-5">
+                <div className="h-3.5 w-24 animate-pulse rounded bg-muted" />
+                <div className="mt-3 h-7 w-32 animate-pulse rounded bg-muted" />
+                <div className="mt-2 h-3 w-28 animate-pulse rounded bg-muted/70" />
+              </Card>
             ))}
           </div>
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card className="h-72 animate-pulse bg-muted/40" />
-            <Card className="h-72 animate-pulse bg-muted/40" />
+            <Card className="p-5">
+              <div className="h-4 w-40 animate-pulse rounded bg-muted" />
+              <div className="mt-4 h-52 animate-pulse rounded-lg bg-muted/50" />
+            </Card>
+            <Card className="p-5">
+              <div className="h-4 w-40 animate-pulse rounded bg-muted" />
+              <div className="mt-4 h-52 animate-pulse rounded-lg bg-muted/50" />
+            </Card>
           </div>
         </div>
       ) : !hasAnyRecordedExpenses ? (
@@ -322,12 +332,12 @@ export function ExpensesPage() {
         />
       ) : (
         <>
-          <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3">
-            {/* Source segmented filter */}
+          <div className="flex flex-col gap-3 rounded-xl border border-border/60 bg-card p-3.5 shadow-[0_1px_2px_0_rgb(0_0_0_/_0.04)] sm:p-4">
+            {/* Source segmented control */}
             <div
               role="group"
               aria-label={t.expenses.sourceFilterLabel}
-              className="flex flex-wrap items-center gap-1.5"
+              className="grid w-full grid-cols-3 gap-1 rounded-xl bg-muted/75 p-1 ring-1 ring-border/50 sm:inline-flex sm:w-auto sm:self-start"
             >
               {(
                 [
@@ -335,18 +345,25 @@ export function ExpensesPage() {
                   { id: 'workshop', label: t.expenses.sourceWorkshop, icon: Wrench },
                   { id: 'self_purchased', label: t.expenses.sourceSelfPurchased, icon: Package },
                 ] as const
-              ).map(({ id, label, icon: Icon }) => (
-                <Button
-                  key={id}
-                  size="sm"
-                  variant={sourceFilter === id ? 'default' : 'outline'}
-                  aria-pressed={sourceFilter === id}
-                  onClick={() => setSourceFilter(id)}
-                >
-                  {Icon ? <Icon className="h-3.5 w-3.5" aria-hidden="true" /> : null}
-                  {label}
-                </Button>
-              ))}
+              ).map(({ id, label, icon: Icon }) => {
+                const active = sourceFilter === id
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSourceFilter(id)}
+                    className={`inline-flex min-h-[36px] min-w-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 sm:px-3.5 ${
+                      active
+                        ? 'bg-card text-foreground shadow-xs ring-1 ring-border/50'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {Icon ? <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
+                    <span className="truncate">{label}</span>
+                  </button>
+                )
+              })}
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
@@ -455,17 +472,20 @@ export function ExpensesPage() {
                 aria-label="Vehicle expense summary"
                 className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
               >
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">
+                <Card className="hover:border-border">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                       {t.expenses.totalExpenses}
                     </CardTitle>
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
+                      <Receipt className="h-4 w-4" aria-hidden="true" />
+                    </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="truncate text-2xl font-semibold tracking-tight">
+                    <div className="truncate text-2xl font-semibold tracking-tight tabular-nums">
                       {formatCurrency(summary.totalAmount, summary.currencyCode, language)}
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                       {t.expenses.across} {summary.recordCount}{' '}
                       {summary.recordCount === 1
                         ? t.expenses.itemSingular
@@ -474,18 +494,20 @@ export function ExpensesPage() {
                   </CardContent>
                 </Card>
 
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-                      <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
+                <Card className="hover:border-border">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                       {t.expenses.workshopTotal}
                     </CardTitle>
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
+                      <Wrench className="h-4 w-4" aria-hidden="true" />
+                    </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="truncate text-2xl font-semibold tracking-tight">
+                    <div className="truncate text-2xl font-semibold tracking-tight tabular-nums">
                       {formatCurrency(summary.workshopTotal, summary.currencyCode, language)}
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                       {summary.workshopCount}{' '}
                       {summary.workshopCount === 1
                         ? t.expenses.serviceRecordSingular
@@ -495,18 +517,20 @@ export function ExpensesPage() {
                   </CardContent>
                 </Card>
 
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-                      <Package className="h-3.5 w-3.5" aria-hidden="true" />
+                <Card className="hover:border-border">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                       {t.expenses.selfPurchasedTotal}
                     </CardTitle>
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-status-ok text-status-ok-foreground">
+                      <Package className="h-4 w-4" aria-hidden="true" />
+                    </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="truncate text-2xl font-semibold tracking-tight">
+                    <div className="truncate text-2xl font-semibold tracking-tight tabular-nums">
                       {formatCurrency(summary.selfPurchasedTotal, summary.currencyCode, language)}
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                       {summary.selfPurchasedCount}{' '}
                       {summary.selfPurchasedCount === 1
                         ? t.expenses.partSingular
@@ -516,9 +540,9 @@ export function ExpensesPage() {
                   </CardContent>
                 </Card>
 
-                <Card>
+                <Card className="hover:border-border">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">
+                    <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                       {t.expenses.topCategory}
                     </CardTitle>
                   </CardHeader>
@@ -532,7 +556,7 @@ export function ExpensesPage() {
                           )
                         : '—'}
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                       {summary.categoryBreakdown[0]
                         ? `${formatCurrency(summary.categoryBreakdown[0].total, summary.currencyCode, language)} (${summary.categoryBreakdown[0].sharePercent}%)`
                         : t.expenses.noCategoryData}
@@ -568,14 +592,19 @@ export function ExpensesPage() {
                             <th className="pb-2 text-right font-medium">{t.expenses.totalCol}</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-border">
+                        <tbody className="divide-y divide-border/60">
                           {summary.monthlyTotals.map((month) => (
-                            <tr key={month.month}>
+                            <tr
+                              key={month.month}
+                              className="transition-colors duration-150 hover:bg-muted/35"
+                            >
                               <td className="py-2.5 pr-4 font-medium text-foreground">
                                 {formatMonth(month.month, language)}
                               </td>
-                              <td className="py-2.5 pr-4 text-muted-foreground">{month.count}</td>
-                              <td className="py-2.5 text-right whitespace-nowrap font-medium text-foreground">
+                              <td className="py-2.5 pr-4 text-muted-foreground tabular-nums">
+                                {month.count}
+                              </td>
+                              <td className="py-2.5 text-right whitespace-nowrap font-medium text-foreground tabular-nums">
                                 {formatCurrency(month.total, summary.currencyCode, language)}
                               </td>
                             </tr>
@@ -602,13 +631,13 @@ export function ExpensesPage() {
                   </CardHeader>
                   <CardContent>
                     {/* Mobile stacked cards */}
-                    <div className="divide-y divide-border md:hidden">
+                    <div className="divide-y divide-border/60 md:hidden">
                       {filteredItems.map((item) => {
                         const linkedTitle = item.linkedServiceRecordId
                           ? recordsById.get(item.linkedServiceRecordId)
                           : null
                         return (
-                          <div key={item.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
+                          <div key={item.id} className="space-y-1.5 py-3.5 first:pt-0 last:pb-0">
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0 space-y-1">
                                 <div className="flex flex-wrap items-center gap-1.5">
@@ -627,12 +656,12 @@ export function ExpensesPage() {
                                   </p>
                                 ) : null}
                               </div>
-                              <span className="shrink-0 font-semibold text-foreground">
+                              <span className="shrink-0 font-semibold text-foreground tabular-nums">
                                 {formatCurrency(item.amount, summary.currencyCode, language)}
                               </span>
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
                               <span>{formatDate(item.date, language)}</span>
                               <span>·</span>
                               <span>{formatCategoryLabel(item.category)}</span>
@@ -733,17 +762,20 @@ export function ExpensesPage() {
                             </th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-border">
+                        <tbody className="divide-y divide-border/60">
                           {filteredItems.map((item) => {
                             const linkedTitle = item.linkedServiceRecordId
                               ? recordsById.get(item.linkedServiceRecordId)
                               : null
                             return (
-                              <tr key={item.id}>
-                                <td className="py-2.5 pr-3 whitespace-nowrap text-foreground">
+                              <tr
+                                key={item.id}
+                                className="transition-colors duration-150 hover:bg-muted/35"
+                              >
+                                <td className="py-3 pr-3 whitespace-nowrap text-foreground tabular-nums">
                                   {formatDate(item.date, language)}
                                 </td>
-                                <td className="py-2.5 pr-3 whitespace-nowrap">
+                                <td className="py-3 pr-3 whitespace-nowrap">
                                   <Badge
                                     variant={item.source === 'workshop' ? 'secondary' : 'ok'}
                                   >
@@ -752,7 +784,7 @@ export function ExpensesPage() {
                                       : t.expenses.sourceSelfPurchased}
                                   </Badge>
                                 </td>
-                                <td className="py-2.5 pr-3">
+                                <td className="py-3 pr-3">
                                   <div className="font-medium text-foreground">{item.title}</div>
                                   {item.brandOrPartNumber ? (
                                     <div className="text-xs text-muted-foreground">
@@ -762,7 +794,7 @@ export function ExpensesPage() {
                                   {item.source === 'self_purchased' &&
                                   item.quantity !== undefined &&
                                   item.quantity !== 1 ? (
-                                    <div className="text-xs text-muted-foreground">
+                                    <div className="text-xs text-muted-foreground tabular-nums">
                                       {item.quantity} ×{' '}
                                       {formatCurrency(
                                         item.unitPrice ?? 0,
@@ -780,13 +812,13 @@ export function ExpensesPage() {
                                     </div>
                                   ) : null}
                                 </td>
-                                <td className="py-2.5 pr-3 text-muted-foreground">
+                                <td className="py-3 pr-3 text-muted-foreground">
                                   {formatCategoryLabel(item.category)}
                                 </td>
-                                <td className="py-2.5 pr-3 text-muted-foreground">
+                                <td className="py-3 pr-3 text-muted-foreground">
                                   {item.vendorOrWorkshop ?? '—'}
                                 </td>
-                                <td className="py-2.5 pr-3 text-right whitespace-nowrap font-medium text-foreground">
+                                <td className="py-3 pr-3 text-right whitespace-nowrap font-semibold text-foreground tabular-nums">
                                   {formatCurrency(item.amount, summary.currencyCode, language)}
                                 </td>
                                 <td className="py-2.5 text-right whitespace-nowrap">

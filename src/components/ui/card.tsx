@@ -5,7 +5,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        'rounded-lg border border-border bg-card text-card-foreground shadow-xs',
+        'rounded-xl border border-border/60 bg-card text-card-foreground shadow-[0_1px_2px_0_rgb(0_0_0_/_0.04)] transition-colors duration-150 dark:shadow-[0_1px_2px_0_rgb(0_0_0_/_0.22)]',
         className,
       )}
       {...props}
@@ -14,13 +14,13 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
 }
 
 export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('flex flex-col space-y-1.5 p-5', className)} {...props} />
+  return <div className={cn('flex flex-col space-y-1.5 p-4 sm:p-5 lg:p-6', className)} {...props} />
 }
 
 export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn('text-base font-semibold leading-none tracking-tight', className)}
+      className={cn('text-base font-semibold leading-snug tracking-tight', className)}
       {...props}
     />
   )
@@ -31,9 +31,14 @@ export function CardDescription({ className, ...props }: HTMLAttributes<HTMLPara
 }
 
 export function CardContent({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('p-5 pt-0', className)} {...props} />
+  return <div className={cn('p-4 pt-0 sm:p-5 sm:pt-0 lg:p-6 lg:pt-0', className)} {...props} />
 }
 
 export function CardFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('flex items-center p-5 pt-0', className)} {...props} />
+  return (
+    <div
+      className={cn('flex items-center p-4 pt-0 sm:p-5 sm:pt-0 lg:p-6 lg:pt-0', className)}
+      {...props}
+    />
+  )
 }

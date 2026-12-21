@@ -85,7 +85,7 @@ export function PwaSettingsCard() {
         {notice ? <Alert variant="success">{notice}</Alert> : null}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-md border border-border bg-muted/20 p-3 text-xs">
+          <div className="rounded-xl border border-border/60 bg-muted/25 p-3.5 text-xs">
             <p className="font-semibold text-foreground">{t.pwa.installSectionTitle}</p>
             <p className="mt-1 text-muted-foreground">
               {isStandalone
@@ -106,9 +106,9 @@ export function PwaSettingsCard() {
             ) : null}
           </div>
 
-          <div className="rounded-md border border-border bg-muted/20 p-3 text-xs">
+          <div className="rounded-xl border border-border/60 bg-muted/25 p-3.5 text-xs">
             <p className="font-semibold text-foreground">{t.pwa.offlineCacheTitle}</p>
-            <p className="mt-1 text-muted-foreground">
+            <p className="mt-1 text-muted-foreground tabular-nums">
               {t.pwa.offlineCacheSummary
                 .replace('{count}', String(offlineCacheStats.entryCount))
                 .replace('{size}', formatKb(offlineCacheStats.bytesApprox))}

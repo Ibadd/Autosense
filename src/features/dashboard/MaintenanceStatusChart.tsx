@@ -38,7 +38,7 @@ function StatusTooltip({ active, payload }: StatusTooltipProps) {
   if (!datum) return null
 
   return (
-    <div className="rounded-md border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md">
+    <div className="rounded-xl border border-border/70 bg-popover/95 px-3 py-2 text-xs text-popover-foreground shadow-lg backdrop-blur-xs">
       <div className="flex items-center gap-2 font-medium">
         <span
           className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -46,7 +46,7 @@ function StatusTooltip({ active, payload }: StatusTooltipProps) {
         />
         <span>{datum.name}</span>
       </div>
-      <p className="mt-1 text-muted-foreground">
+      <p className="mt-1 text-muted-foreground tabular-nums">
         {datum.value} ({datum.percent}%)
       </p>
     </div>
@@ -100,7 +100,7 @@ export function MaintenanceStatusChart({ counts }: MaintenanceStatusChartProps) 
                 </PieChart>
               </ResponsiveContainer>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="text-xl font-semibold tracking-tight text-foreground">
+                <span className="text-xl font-semibold tracking-tight text-foreground tabular-nums">
                   {summary.upToDatePercent !== null
                     ? `${summary.upToDatePercent}%`
                     : summary.totalSchedules}
@@ -117,7 +117,7 @@ export function MaintenanceStatusChart({ counts }: MaintenanceStatusChartProps) 
               {chartData.map((item) => (
                 <li
                   key={item.status}
-                  className="flex items-center justify-between gap-3"
+                  className="flex items-center justify-between gap-3 rounded-lg px-2 py-1 transition-colors duration-150 hover:bg-muted/50"
                 >
                   <span className="flex items-center gap-2 text-foreground">
                     <span
@@ -126,7 +126,7 @@ export function MaintenanceStatusChart({ counts }: MaintenanceStatusChartProps) 
                     />
                     <span className="truncate">{item.name}</span>
                   </span>
-                  <span className="shrink-0 font-medium text-muted-foreground">
+                  <span className="shrink-0 font-medium text-muted-foreground tabular-nums">
                     {item.value} ({item.percent}%)
                   </span>
                 </li>

@@ -8,10 +8,12 @@ export function PageLoader() {
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground"
+      className="flex min-h-[40vh] items-center justify-center"
     >
-      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-      <span>{t.common.loadingView}</span>
+      <div className="inline-flex items-center gap-2.5 rounded-full border border-border/70 bg-card px-4 py-2 text-sm text-muted-foreground shadow-2xs">
+        <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+        <span>{t.common.loadingView}</span>
+      </div>
     </div>
   )
 }

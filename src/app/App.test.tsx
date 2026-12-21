@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -96,27 +96,29 @@ describe('AppRoutes', () => {
       await screen.findByRole('heading', { level: 1, name: 'Dashboard' }, { timeout: 5000 }),
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('link', { name: 'My Garage' }))
+    const primaryNav = within(screen.getByRole('navigation', { name: 'Primary' }))
+
+    await user.click(primaryNav.getByRole('link', { name: 'My Garage' }))
     expect(
       await screen.findByRole('heading', { level: 1, name: 'My Garage' }, { timeout: 5000 }),
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('link', { name: 'Maintenance' }))
+    await user.click(primaryNav.getByRole('link', { name: 'Maintenance' }))
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Maintenance' }, { timeout: 5000 }),
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('link', { name: 'Expenses' }))
+    await user.click(primaryNav.getByRole('link', { name: 'Expenses' }))
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Expenses' }, { timeout: 5000 }),
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('link', { name: 'Insights & OBD' }))
+    await user.click(primaryNav.getByRole('link', { name: 'Insights & OBD' }))
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Insights & OBD' }, { timeout: 5000 }),
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('link', { name: 'Settings' }))
+    await user.click(primaryNav.getByRole('link', { name: 'Settings' }))
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Settings' }, { timeout: 5000 }),
     ).toBeInTheDocument()
@@ -147,11 +149,16 @@ describe('AppRoutes', () => {
     expect(document.documentElement.lang).toBe('id')
     expect(window.localStorage.getItem('autosense:language')).toBe('id')
     expect(screen.getByRole('heading', { level: 1, name: 'Dasbor' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Garasi Saya' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Perawatan' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Pengeluaran' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Analitik & OBD' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Pengaturan' })).toBeInTheDocument()
+    const primaryNav = within(screen.getByRole('navigation', { name: 'Primary' }))
+    expect(primaryNav.getByRole('link', { name: 'Garasi Saya' })).toBeInTheDocument()
+    expect(primaryNav.getByRole('link', { name: 'Perawatan' })).toBeInTheDocument()
+    expect(primaryNav.getByRole('link', { name: 'Pengeluaran' })).toBeInTheDocument()
+    expect(primaryNav.getByRole('link', { name: 'Analitik & OBD' })).toBeInTheDocument()
+    expect(primaryNav.getByRole('link', { name: 'Pengaturan' })).toBeInTheDocument()
+
+    const mobileNav = within(screen.getByRole('navigation', { name: 'Mobile navigation' }))
+    expect(mobileNav.getByRole('link', { name: 'Garasi Saya' })).toBeInTheDocument()
+    expect(mobileNav.getByRole('link', { name: 'Pengaturan' })).toBeInTheDocument()
   })
 
   it('renders a 404 screen for unknown authenticated routes', async () => {

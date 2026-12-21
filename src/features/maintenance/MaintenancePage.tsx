@@ -409,21 +409,29 @@ export function MaintenancePage() {
         </Alert>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
-        <Button
-          variant={tab === 'schedules' ? 'default' : 'ghost'}
-          size="sm"
+      <div className="inline-flex rounded-xl bg-muted/75 p-1 ring-1 ring-border/50">
+        <button
+          type="button"
           onClick={() => setTab('schedules')}
+          className={`inline-flex min-h-[36px] items-center justify-center rounded-lg px-3.5 py-1.5 text-xs font-medium tabular-nums transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 sm:text-sm ${
+            tab === 'schedules'
+              ? 'bg-card text-foreground shadow-xs ring-1 ring-border/50'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
         >
           {t.maintenance.schedulesTab} ({schedules.length})
-        </Button>
-        <Button
-          variant={tab === 'history' ? 'default' : 'ghost'}
-          size="sm"
+        </button>
+        <button
+          type="button"
           onClick={() => setTab('history')}
+          className={`inline-flex min-h-[36px] items-center justify-center rounded-lg px-3.5 py-1.5 text-xs font-medium tabular-nums transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 sm:text-sm ${
+            tab === 'history'
+              ? 'bg-card text-foreground shadow-xs ring-1 ring-border/50'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
         >
           {t.maintenance.historyTab} ({records.length})
-        </Button>
+        </button>
       </div>
 
       {tab === 'schedules' ? (
@@ -522,7 +530,10 @@ export function MaintenancePage() {
               {filteredSchedules.map((item) => {
                 const { schedule, mileage, time, missingDataReasons } = item
                 return (
-                  <Card key={schedule.id} className="flex flex-col justify-between">
+                  <Card
+                    key={schedule.id}
+                    className="flex flex-col justify-between hover:border-border"
+                  >
                     <CardHeader className="pb-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -539,7 +550,7 @@ export function MaintenancePage() {
                     </CardHeader>
 
                     <CardContent className="space-y-4">
-                      <div className="grid grid-cols-1 gap-3 rounded-md bg-muted/50 p-3 text-xs sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-3 rounded-lg bg-muted/40 p-3 text-xs tabular-nums sm:grid-cols-2">
                         <div>
                           <p className="text-muted-foreground">{t.maintenance.mileageInterval}</p>
                           <p className="mt-0.5 font-medium text-foreground">
@@ -789,7 +800,7 @@ export function MaintenancePage() {
             <Card>
               <CardContent className="pt-5">
                 {/* Mobile cards */}
-                <div className="divide-y divide-border md:hidden">
+                <div className="divide-y divide-border/60 md:hidden">
                   {filteredRecords.map((record) => {
                     const linkedName = record.maintenanceScheduleId
                       ? scheduleNameMap.get(record.maintenanceScheduleId)
@@ -800,7 +811,7 @@ export function MaintenancePage() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="font-medium text-foreground">{record.title}</p>
-                            <p className="text-xs text-muted-foreground">
+                            <p className="text-xs text-muted-foreground tabular-nums">
                               {formatDate(record.serviceDate, language)}
                               {record.odometerKm !== null
                                 ? ` · ${formatOdometer(record.odometerKm, language)}`
@@ -808,7 +819,7 @@ export function MaintenancePage() {
                             </p>
                           </div>
                           {record.costAmount !== null ? (
-                            <span className="shrink-0 text-sm font-semibold text-foreground">
+                            <span className="shrink-0 text-sm font-semibold text-foreground tabular-nums">
                               {formatCurrency(
                                 record.costAmount,
                                 record.currencyCode ?? profile?.defaultCurrency ?? 'USD',
@@ -895,15 +906,18 @@ export function MaintenancePage() {
                         <th className="pb-2 text-right font-medium">{t.odometer.actions}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border">
+                    <tbody className="divide-y divide-border/60">
                       {filteredRecords.map((record) => {
                         const linkedName = record.maintenanceScheduleId
                           ? scheduleNameMap.get(record.maintenanceScheduleId)
                           : null
 
                         return (
-                          <tr key={record.id} className="align-top">
-                            <td className="py-3 pr-4 whitespace-nowrap text-foreground">
+                          <tr
+                            key={record.id}
+                            className="align-top transition-colors duration-150 hover:bg-muted/35"
+                          >
+                            <td className="py-3 pr-4 whitespace-nowrap text-foreground tabular-nums">
                               {formatDate(record.serviceDate, language)}
                             </td>
                             <td className="py-3 pr-4">
@@ -932,13 +946,13 @@ export function MaintenancePage() {
                                 </p>
                               ) : null}
                             </td>
-                            <td className="py-3 pr-4 whitespace-nowrap text-foreground">
+                            <td className="py-3 pr-4 whitespace-nowrap text-foreground tabular-nums">
                               {formatOdometer(record.odometerKm, language)}
                             </td>
                             <td className="py-3 pr-4 text-muted-foreground">
                               {record.workshopName ?? '—'}
                             </td>
-                            <td className="py-3 pr-4 whitespace-nowrap font-medium text-foreground">
+                            <td className="py-3 pr-4 whitespace-nowrap font-semibold text-foreground tabular-nums">
                               {formatCurrency(
                                 record.costAmount,
                                 record.currencyCode ?? profile?.defaultCurrency ?? 'USD',

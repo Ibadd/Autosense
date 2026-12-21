@@ -174,55 +174,60 @@ function PartPurchaseFormContent({
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="part-qty">{t.expenses.quantityLabel}</Label>
-            <Input
-              id="part-qty"
-              inputMode="decimal"
-              placeholder="1"
-              {...quantityField}
-              onChange={(event) => {
-                quantityField.onChange(event)
-                recalculateTotal(event.target.value, undefined)
-              }}
-            />
-            {errors.quantity ? (
-              <p className="text-xs text-destructive">{errors.quantity.message}</p>
-            ) : null}
-          </div>
+        <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3.5 sm:p-4">
+          <div className="grid gap-3.5 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="part-qty">{t.expenses.quantityLabel}</Label>
+              <Input
+                id="part-qty"
+                inputMode="decimal"
+                className="tabular-nums"
+                placeholder="1"
+                {...quantityField}
+                onChange={(event) => {
+                  quantityField.onChange(event)
+                  recalculateTotal(event.target.value, undefined)
+                }}
+              />
+              {errors.quantity ? (
+                <p className="text-xs text-destructive">{errors.quantity.message}</p>
+              ) : null}
+            </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="part-unit-price">{t.expenses.unitPriceLabel}</Label>
-            <Input
-              id="part-unit-price"
-              inputMode="decimal"
-              placeholder="0"
-              {...unitPriceField}
-              onChange={(event) => {
-                unitPriceField.onChange(event)
-                recalculateTotal(undefined, event.target.value)
-              }}
-            />
-            {errors.unitPrice ? (
-              <p className="text-xs text-destructive">{errors.unitPrice.message}</p>
-            ) : null}
-          </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="part-unit-price">{t.expenses.unitPriceLabel}</Label>
+              <Input
+                id="part-unit-price"
+                inputMode="decimal"
+                className="tabular-nums"
+                placeholder="0"
+                {...unitPriceField}
+                onChange={(event) => {
+                  unitPriceField.onChange(event)
+                  recalculateTotal(undefined, event.target.value)
+                }}
+              />
+              {errors.unitPrice ? (
+                <p className="text-xs text-destructive">{errors.unitPrice.message}</p>
+              ) : null}
+            </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="part-total-cost">{t.expenses.totalCostLabel}</Label>
-            <Input
-              id="part-total-cost"
-              inputMode="decimal"
-              placeholder="0"
-              {...register('totalCost')}
-            />
-            {errors.totalCost ? (
-              <p className="text-xs text-destructive">{errors.totalCost.message}</p>
-            ) : null}
+            <div className="space-y-1.5">
+              <Label htmlFor="part-total-cost">{t.expenses.totalCostLabel}</Label>
+              <Input
+                id="part-total-cost"
+                inputMode="decimal"
+                className="font-medium tabular-nums"
+                placeholder="0"
+                {...register('totalCost')}
+              />
+              {errors.totalCost ? (
+                <p className="text-xs text-destructive">{errors.totalCost.message}</p>
+              ) : null}
+            </div>
           </div>
+          <p className="text-xs text-muted-foreground">{t.expenses.totalCostHint}</p>
         </div>
-        <p className="-mt-2 text-xs text-muted-foreground">{t.expenses.totalCostHint}</p>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">

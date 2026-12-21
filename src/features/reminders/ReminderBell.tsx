@@ -208,8 +208,8 @@ export function ReminderBell() {
           : { top: `${coords.top}px`, right: `${coords.right}px` }
       }
       className={cn(
-        'fixed z-50 flex max-h-[min(75vh,32rem)] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl',
-        'transition-all duration-200 ease-out motion-reduce:transition-none',
+        'fixed z-50 flex max-h-[min(75vh,32rem)] flex-col overflow-hidden rounded-xl border border-border/70 bg-popover/98 text-popover-foreground shadow-xl backdrop-blur-md',
+        'transition-all duration-150 ease-out motion-reduce:transition-none',
         coords.isMobile ? 'origin-top' : 'w-96 max-w-[calc(100vw-1.5rem)] origin-top-right',
         visible
           ? 'translate-y-0 scale-100 opacity-100'
@@ -309,7 +309,7 @@ export function ReminderBell() {
         >
           <Bell className="h-4 w-4" aria-hidden="true" />
           {reminders.length > 0 ? (
-            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground">
+            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground tabular-nums">
               {reminders.length > 9 ? '9+' : reminders.length}
             </span>
           ) : null}

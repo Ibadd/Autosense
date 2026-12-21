@@ -31,9 +31,9 @@ function OdometerTooltip({ active, payload, language }: OdometerTooltipProps) {
   if (!point) return null
 
   return (
-    <div className="rounded-md border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md">
-      <p className="font-medium">{formatDate(point.date, language)}</p>
-      <p className="mt-0.5 text-muted-foreground">
+    <div className="rounded-xl border border-border/70 bg-popover/95 px-3 py-2 text-xs text-popover-foreground shadow-lg backdrop-blur-xs">
+      <p className="font-medium tabular-nums">{formatDate(point.date, language)}</p>
+      <p className="mt-0.5 font-semibold text-foreground tabular-nums">
         {formatOdometer(point.odometerKm, language)}
       </p>
     </div>
@@ -53,7 +53,7 @@ export function OdometerTrendChart({ readings }: OdometerTrendChartProps) {
             <CardDescription>{t.dashboard.odometerTrendDesc}</CardDescription>
           </div>
           {trend.totalDistanceTrackedKm !== null ? (
-            <div className="flex flex-wrap gap-3 text-xs">
+            <div className="flex flex-wrap gap-3 text-xs tabular-nums">
               <div>
                 <span className="text-muted-foreground">
                   {t.dashboard.trackedDistanceLabel}:{' '}
@@ -102,6 +102,7 @@ export function OdometerTrendChart({ readings }: OdometerTrendChartProps) {
                 <CartesianGrid
                   stroke="var(--chart-grid)"
                   strokeDasharray="3 3"
+                  strokeOpacity={0.6}
                   vertical={false}
                 />
                 <XAxis
