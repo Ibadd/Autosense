@@ -15,6 +15,7 @@ import { useObdSessions } from '@/features/obd/hooks'
 import { useOdometerReadings } from '@/features/odometer/hooks'
 import { OdometerHistoryCard } from '@/features/odometer/OdometerHistoryCard'
 import { getLatestOdometerReading } from '@/features/odometer/validation'
+import { usePartPurchases } from '@/features/part-purchases/hooks'
 import { useLanguage } from '@/features/preferences/useLanguage'
 import { useUserProfile } from '@/features/settings/hooks'
 import { DeleteVehicleDialog } from '@/features/vehicles/DeleteVehicleDialog'
@@ -22,7 +23,11 @@ import { useDeleteVehicle, useUpdateVehicle } from '@/features/vehicles/hooks'
 import type { VehicleFormValues } from '@/features/vehicles/schemas'
 import { useActiveVehicle } from '@/features/vehicles/useActiveVehicle'
 import { VehicleFormDialog } from '@/features/vehicles/VehicleFormDialog'
-import { calculateMaintenanceExpenses } from '@/lib/expense-engine'
+import {
+  buildUnifiedExpenses,
+  calculateMaintenanceExpenses,
+  calculateUnifiedExpenses,
+} from '@/lib/expense-engine'
 import { buildVehicleDossierHtml, buildVehicleDossierJson } from '@/lib/export/dossier'
 import {
   formatDate,
@@ -50,6 +55,7 @@ export function VehicleDetailPage() {
   const { data: readings = [] } = useOdometerReadings(targetVehicleId)
   const { data: schedules = [] } = useMaintenanceSchedules(targetVehicleId)
   const { data: records = [] } = useMaintenanceRecords(targetVehicleId)
+  const { data: partPurchases = [] } = usePartPurchases(targetVehicleId)
   const { data: obdSessions = [] } = useObdSessions(targetVehicleId)
   const { data: diagnosticSessions = [] } = useDiagnosticSessions(targetVehicleId)
 
@@ -68,6 +74,15 @@ export function VehicleDetailPage() {
   const expenseReport = useMemo(
     () => calculateMaintenanceExpenses(records, defaultCurrency),
     [records, defaultCurrency],
+  )
+
+  const unifiedExpenseReport = useMemo(
+    () =>
+      calculateUnifiedExpenses(
+        buildUnifiedExpenses(records, partPurchases),
+        defaultCurrency,
+      ),
+    [records, partPurchases, defaultCurrency],
   )
 
   if (isLoading) {
@@ -129,7 +144,9 @@ export function VehicleDetailPage() {
       readings,
       evaluatedSchedules: evaluation.items,
       records,
+      partPurchases,
       expenseReport,
+      unifiedExpenseReport,
       obdSessions,
       diagnosticSessions,
       language,
@@ -143,7 +160,9 @@ export function VehicleDetailPage() {
       readings,
       evaluatedSchedules: evaluation.items,
       records,
+      partPurchases,
       expenseReport,
+      unifiedExpenseReport,
       obdSessions,
       diagnosticSessions,
       language,

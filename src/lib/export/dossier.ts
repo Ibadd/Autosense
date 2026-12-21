@@ -1,4 +1,9 @@
-import type { ExpenseSummaryReport } from '@/lib/expense-engine'
+import {
+  buildUnifiedExpenses,
+  calculateUnifiedExpenses,
+  type ExpenseSummaryReport,
+  type UnifiedExpenseSummaryReport,
+} from '@/lib/expense-engine'
 import { formatCurrency, formatDate, formatOdometer, formatVehicleTitle } from '@/lib/format'
 import type { AppLanguage } from '@/lib/i18n/translations'
 import type { EvaluatedSchedule } from '@/lib/maintenance-engine'
@@ -7,6 +12,7 @@ import type {
   MaintenanceRecord,
   ObdImportSession,
   OdometerReading,
+  PartPurchase,
   Vehicle,
 } from '@/types/domain'
 
@@ -15,7 +21,9 @@ export interface VehicleDossierInput {
   readings: OdometerReading[]
   evaluatedSchedules: EvaluatedSchedule[]
   records: MaintenanceRecord[]
+  partPurchases?: PartPurchase[]
   expenseReport: ExpenseSummaryReport
+  unifiedExpenseReport?: UnifiedExpenseSummaryReport
   obdSessions: ObdImportSession[]
   diagnosticSessions: DiagnosticSession[]
   language: AppLanguage
@@ -34,6 +42,11 @@ function escapeHtml(value: string | number | null | undefined): string {
 
 export function buildVehicleDossierJson(input: VehicleDossierInput): string {
   const generatedAt = input.generatedAtIso ?? new Date().toISOString()
+  const partPurchases = input.partPurchases ?? []
+  const unifiedReport =
+    input.unifiedExpenseReport ??
+    calculateUnifiedExpenses(buildUnifiedExpenses(input.records, partPurchases))
+
   const payload = {
     format: 'autosense-vehicle-dossier-v1',
     generatedAt,
@@ -48,10 +61,15 @@ export function buildVehicleDossierJson(input: VehicleDossierInput): string {
       remainingDays: e.time.remainingDays,
     })),
     maintenanceRecords: input.records,
-    expenseTotalsByCurrency: input.expenseReport.currencies.map((code) => ({
+    partPurchases,
+    expenseTotalsByCurrency: unifiedReport.currencies.map((code) => ({
       currencyCode: code,
-      totalAmount: input.expenseReport.byCurrency[code]?.totalAmount ?? 0,
-      recordCount: input.expenseReport.byCurrency[code]?.recordCount ?? 0,
+      totalAmount: unifiedReport.byCurrency[code]?.totalAmount ?? 0,
+      workshopTotal: unifiedReport.byCurrency[code]?.workshopTotal ?? 0,
+      selfPurchasedTotal: unifiedReport.byCurrency[code]?.selfPurchasedTotal ?? 0,
+      recordCount: unifiedReport.byCurrency[code]?.recordCount ?? 0,
+      workshopCount: unifiedReport.byCurrency[code]?.workshopCount ?? 0,
+      selfPurchasedCount: unifiedReport.byCurrency[code]?.selfPurchasedCount ?? 0,
     })),
     obdSessions: input.obdSessions.map((s) => ({
       id: s.id,
@@ -115,11 +133,40 @@ export function buildVehicleDossierHtml(input: VehicleDossierInput): string {
     })
     .join('\n')
 
-  const expenseBadges = input.expenseReport.currencies
-    .map((code) => {
-      const total = input.expenseReport.byCurrency[code]?.totalAmount ?? 0
-      return `<span class="pill">${escapeHtml(formatCurrency(total, code, input.language))}</span>`
+  const partPurchases = input.partPurchases ?? []
+  const unifiedReport =
+    input.unifiedExpenseReport ??
+    calculateUnifiedExpenses(buildUnifiedExpenses(input.records, partPurchases))
+
+  const partPurchaseRows = partPurchases
+    .map((part) => {
+      const costText = formatCurrency(part.totalCost, part.currencyCode, input.language)
+      const itemDetail = part.brandOrPartNumber
+        ? `${part.itemName} (${part.brandOrPartNumber})`
+        : part.itemName
+      return `<tr>
+        <td>${escapeHtml(formatDate(part.purchaseDate, input.language))}</td>
+        <td>${escapeHtml(itemDetail)}</td>
+        <td>${escapeHtml(part.category.replace(/_/g, ' '))}</td>
+        <td>${escapeHtml(part.vendorOrStore ?? '—')}</td>
+        <td>${escapeHtml(part.quantity)}</td>
+        <td>${escapeHtml(costText)}</td>
+      </tr>`
     })
+    .join('\n')
+
+  const expenseBadges = unifiedReport.currencies
+    .map((code) => {
+      const summary = unifiedReport.byCurrency[code]
+      if (!summary) return ''
+      const totalStr = formatCurrency(summary.totalAmount, code, input.language)
+      const breakdownStr =
+        summary.selfPurchasedTotal > 0
+          ? ` (${isId ? 'Bengkel' : 'Workshop'}: ${formatCurrency(summary.workshopTotal, code, input.language)} · ${isId ? 'Beli Sendiri' : 'Self-Purchased'}: ${formatCurrency(summary.selfPurchasedTotal, code, input.language)})`
+          : ''
+      return `<span class="pill">${escapeHtml(totalStr + breakdownStr)}</span>`
+    })
+    .filter(Boolean)
     .join(' ')
 
   return `<!doctype html>
@@ -199,6 +246,23 @@ export function buildVehicleDossierHtml(input: VehicleDossierInput): string {
             <th>${isId ? 'Biaya' : 'Cost'}</th>
           </tr></thead>
           <tbody>${recordRows}</tbody>
+        </table>`
+  }
+
+  <h2>${isId ? 'Pembelian Spare Part / Item Beli Sendiri' : 'Self-Purchased Parts &amp; Items'} (${partPurchases.length})</h2>
+  ${
+    partPurchases.length === 0
+      ? `<p class="meta">${isId ? 'Belum ada pembelian spare part mandiri tercatat.' : 'No self-purchased parts logged.'}</p>`
+      : `<table>
+          <thead><tr>
+            <th>${isId ? 'Tanggal' : 'Date'}</th>
+            <th>${isId ? 'Item' : 'Item'}</th>
+            <th>${isId ? 'Kategori' : 'Category'}</th>
+            <th>${isId ? 'Toko / Marketplace' : 'Store / Vendor'}</th>
+            <th>${isId ? 'Jml' : 'Qty'}</th>
+            <th>${isId ? 'Total' : 'Total'}</th>
+          </tr></thead>
+          <tbody>${partPurchaseRows}</tbody>
         </table>`
   }
 

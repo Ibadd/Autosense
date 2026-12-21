@@ -565,6 +565,81 @@ export interface Database {
         }
         Relationships: []
       }
+      part_purchases: {
+        Row: {
+          id: string
+          user_id: string
+          vehicle_id: string
+          item_name: string
+          category: 'spare_part' | 'consumable' | 'accessory' | 'tires_wheels' | 'other'
+          purchase_date: string
+          quantity: number
+          unit_price: number
+          total_cost: number
+          currency_code: string
+          vendor_or_store: string | null
+          brand_or_part_number: string | null
+          notes: string | null
+          receipt_url: string | null
+          linked_service_record_id: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string
+          vehicle_id: string
+          item_name: string
+          category?: 'spare_part' | 'consumable' | 'accessory' | 'tires_wheels' | 'other'
+          purchase_date: string
+          quantity?: number
+          unit_price: number
+          total_cost: number
+          currency_code?: string
+          vendor_or_store?: string | null
+          brand_or_part_number?: string | null
+          notes?: string | null
+          receipt_url?: string | null
+          linked_service_record_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          vehicle_id?: string
+          item_name?: string
+          category?: 'spare_part' | 'consumable' | 'accessory' | 'tires_wheels' | 'other'
+          purchase_date?: string
+          quantity?: number
+          unit_price?: number
+          total_cost?: number
+          currency_code?: string
+          vendor_or_store?: string | null
+          brand_or_part_number?: string | null
+          notes?: string | null
+          receipt_url?: string | null
+          linked_service_record_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'part_purchases_vehicle_owner_fkey'
+            columns: ['vehicle_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'vehicles'
+            referencedColumns: ['id', 'owner_id']
+          },
+          {
+            foreignKeyName: 'part_purchases_linked_service_record_id_fkey'
+            columns: ['linked_service_record_id']
+            isOneToOne: false
+            referencedRelation: 'maintenance_records'
+            referencedColumns: ['id']
+          },
+        ]
+      }
     }
     Views: Record<string, never>
     Functions: Record<string, never>

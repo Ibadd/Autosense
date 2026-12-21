@@ -1,60 +1,126 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { Car, Receipt, RefreshCw, Search, X } from 'lucide-react'
+import {
+  Car,
+  ExternalLink,
+  Link2,
+  Package,
+  Pencil,
+  Plus,
+  Receipt,
+  RefreshCw,
+  Search,
+  Trash2,
+  Wrench,
+  X,
+} from 'lucide-react'
 import { EmptyState } from '@/components/layout/EmptyState'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { CategorySpendChart, MonthlySpendChart } from '@/features/expenses/ExpenseCharts'
+import { getReceiptSignedUrl } from '@/features/maintenance/api'
 import { MAINTENANCE_CATEGORIES } from '@/features/maintenance/constants'
 import { useMaintenanceRecords } from '@/features/maintenance/hooks'
+import { getPartPurchaseReceiptSignedUrl } from '@/features/part-purchases/api'
+import {
+  isPartPurchaseCategory,
+  PART_PURCHASE_CATEGORIES,
+} from '@/features/part-purchases/constants'
+import {
+  useCreatePartPurchase,
+  useDeletePartPurchase,
+  usePartPurchases,
+  useUpdatePartPurchase,
+} from '@/features/part-purchases/hooks'
+import { PartPurchaseFormDialog } from '@/features/part-purchases/PartPurchaseFormDialog'
+import type { PartPurchaseFormValues } from '@/features/part-purchases/schemas'
 import { useLanguage } from '@/features/preferences/useLanguage'
 import { useUserProfile } from '@/features/settings/hooks'
 import { useActiveVehicle } from '@/features/vehicles/useActiveVehicle'
-import { filterExpenseRecords, type ExpensePeriodPreset } from '@/lib/analytics'
+import { filterUnifiedExpenses, type ExpensePeriodPreset } from '@/lib/analytics'
 import { getErrorMessage } from '@/lib/errors'
-import { calculateMaintenanceExpenses } from '@/lib/expense-engine'
+import {
+  buildUnifiedExpenses,
+  calculateUnifiedExpenses,
+  type ExpenseSourceFilter,
+  type UnifiedExpenseItem,
+} from '@/lib/expense-engine'
 import { formatCurrency, formatDate, formatMonth, formatVehicleTitle } from '@/lib/format'
+import type { PartPurchase } from '@/types/domain'
 
 export function ExpensesPage() {
   const { activeVehicle } = useActiveVehicle()
   const { data: profile } = useUserProfile()
   const { language, t } = useLanguage()
-  const recordsQuery = useMaintenanceRecords(activeVehicle?.id ?? null)
-  const records = useMemo(() => recordsQuery.data ?? [], [recordsQuery.data])
-  const { isLoading, error } = recordsQuery
+  const vehicleId = activeVehicle?.id ?? null
 
+  const recordsQuery = useMaintenanceRecords(vehicleId)
+  const partPurchasesQuery = usePartPurchases(vehicleId)
+  const createPartPurchase = useCreatePartPurchase(vehicleId ?? '')
+  const updatePartPurchase = useUpdatePartPurchase(vehicleId ?? '')
+  const deletePartPurchase = useDeletePartPurchase(vehicleId ?? '')
+
+  const records = useMemo(() => recordsQuery.data ?? [], [recordsQuery.data])
+  const partPurchases = useMemo(() => partPurchasesQuery.data ?? [], [partPurchasesQuery.data])
+  const isLoading = recordsQuery.isLoading || partPurchasesQuery.isLoading
+  const error = recordsQuery.error ?? partPurchasesQuery.error
+
+  const [sourceFilter, setSourceFilter] = useState<ExpenseSourceFilter>('all')
   const [period, setPeriod] = useState<ExpensePeriodPreset>('all')
   const [categoryFilter, setCategoryFilter] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCurrency, setSelectedCurrency] = useState<string | null>(null)
 
+  const [partDialogOpen, setPartDialogOpen] = useState(false)
+  const [editingPurchase, setEditingPurchase] = useState<PartPurchase | null>(null)
+  const [deletingPurchase, setDeletingPurchase] = useState<PartPurchase | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+
   const defaultCurrency = profile?.defaultCurrency ?? 'USD'
   const hasActiveFilters =
-    period !== 'all' || categoryFilter !== '' || searchQuery.trim().length > 0
+    sourceFilter !== 'all' ||
+    period !== 'all' ||
+    categoryFilter !== '' ||
+    searchQuery.trim().length > 0
 
-  const unfilteredReport = useMemo(
-    () => calculateMaintenanceExpenses(records, defaultCurrency),
-    [records, defaultCurrency],
+  const recordsById = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const rec of records) {
+      map.set(rec.id, rec.title)
+    }
+    return map
+  }, [records])
+
+  const allUnifiedItems = useMemo(
+    () => buildUnifiedExpenses(records, partPurchases),
+    [records, partPurchases],
   )
 
-  const scopedRecords = useMemo(
+  const unfilteredReport = useMemo(
+    () => calculateUnifiedExpenses(allUnifiedItems, defaultCurrency),
+    [allUnifiedItems, defaultCurrency],
+  )
+
+  const scopedItems = useMemo(
     () =>
-      filterExpenseRecords(records, {
+      filterUnifiedExpenses(allUnifiedItems, {
+        source: sourceFilter,
         period,
         category: categoryFilter,
         query: searchQuery,
       }),
-    [records, period, categoryFilter, searchQuery],
+    [allUnifiedItems, sourceFilter, period, categoryFilter, searchQuery],
   )
 
   const report = useMemo(
-    () => calculateMaintenanceExpenses(scopedRecords, defaultCurrency),
-    [scopedRecords, defaultCurrency],
+    () => calculateUnifiedExpenses(scopedItems, defaultCurrency),
+    [scopedItems, defaultCurrency],
   )
 
   const activeCurrency =
@@ -64,19 +130,93 @@ export function ExpensesPage() {
 
   const summary = activeCurrency ? report.byCurrency[activeCurrency] : null
 
-  const filteredRecords = useMemo(() => {
+  const filteredItems = useMemo(() => {
     if (!activeCurrency) return []
-    return scopedRecords.filter((record) => {
-      if (record.costAmount === null) return false
-      const code = record.currencyCode?.trim().toUpperCase() || defaultCurrency
+    return scopedItems.filter((item) => {
+      if (item.amount === null) return false
+      const code = item.currencyCode?.trim().toUpperCase() || defaultCurrency
       return code === activeCurrency
     })
-  }, [scopedRecords, activeCurrency, defaultCurrency])
+  }, [scopedItems, activeCurrency, defaultCurrency])
 
   const resetFilters = () => {
+    setSourceFilter('all')
     setPeriod('all')
     setCategoryFilter('')
     setSearchQuery('')
+  }
+
+  const formatCategoryLabel = (category: string | null) => {
+    if (!category) return t.common.uncategorized
+    if (isPartPurchaseCategory(category)) {
+      return t.expenses.partCategories[category]
+    }
+    return category
+  }
+
+  const handleOpenAddPart = () => {
+    setActionError(null)
+    setEditingPurchase(null)
+    setPartDialogOpen(true)
+  }
+
+  const handleOpenEditPart = (purchase: PartPurchase) => {
+    setActionError(null)
+    setEditingPurchase(purchase)
+    setPartDialogOpen(true)
+  }
+
+  const handlePartFormSubmit = async (payload: {
+    values: PartPurchaseFormValues
+    receiptFile: File | null
+    removeExistingReceipt: boolean
+  }) => {
+    setActionError(null)
+    if (editingPurchase) {
+      await updatePartPurchase.mutateAsync({
+        existingPurchase: editingPurchase,
+        values: payload.values,
+        receiptFile: payload.receiptFile,
+        removeExistingReceipt: payload.removeExistingReceipt,
+      })
+    } else {
+      await createPartPurchase.mutateAsync({
+        values: payload.values,
+        receiptFile: payload.receiptFile,
+      })
+    }
+  }
+
+  const handleConfirmDeletePart = async () => {
+    if (!deletingPurchase) return
+    setActionError(null)
+    try {
+      await deletePartPurchase.mutateAsync(deletingPurchase)
+      setDeletingPurchase(null)
+    } catch (err) {
+      setActionError(getErrorMessage(err, 'Unable to delete self-purchased item.'))
+    }
+  }
+
+  const handleOpenReceipt = async (item: UnifiedExpenseItem) => {
+    if (!item.receiptPath) return
+    setActionError(null)
+    // Open window synchronously before await to avoid Safari/iOS popup blockers
+    const popup = window.open('', '_blank', 'noopener,noreferrer')
+    try {
+      const signedUrl =
+        item.source === 'self_purchased'
+          ? await getPartPurchaseReceiptSignedUrl(item.receiptPath)
+          : await getReceiptSignedUrl(item.receiptPath)
+      if (popup) {
+        popup.location.href = signedUrl
+      } else {
+        window.location.assign(signedUrl)
+      }
+    } catch (err) {
+      if (popup) popup.close()
+      setActionError(getErrorMessage(err, 'Unable to open receipt.'))
+    }
   }
 
   if (!activeVehicle) {
@@ -105,9 +245,15 @@ export function ExpensesPage() {
         title={t.expenses.title}
         description={`${formatVehicleTitle(activeVehicle)} ${t.expenses.vehicleDescSuffix}`}
         actions={
-          <Link to="/maintenance">
-            <Button variant="outline">{t.expenses.manageRecords}</Button>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={handleOpenAddPart}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t.expenses.addPartBtn.replace(/^\+\s*/, '')}
+            </Button>
+            <Link to="/maintenance">
+              <Button variant="outline">{t.expenses.manageRecords}</Button>
+            </Link>
+          </div>
         }
       />
 
@@ -116,10 +262,31 @@ export function ExpensesPage() {
           variant="destructive"
           className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
         >
-          <span>{getErrorMessage(error, 'Unable to load maintenance expenses.')}</span>
-          <Button variant="outline" size="sm" onClick={() => void recordsQuery.refetch()}>
+          <span>{getErrorMessage(error, 'Unable to load vehicle expenses.')}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void recordsQuery.refetch()
+              void partPurchasesQuery.refetch()
+            }}
+          >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             {t.common.retry}
+          </Button>
+        </Alert>
+      ) : null}
+
+      {actionError ? (
+        <Alert variant="destructive" className="flex items-center justify-between gap-2">
+          <span>{actionError}</span>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t.common.close}
+            onClick={() => setActionError(null)}
+          >
+            <X className="h-4 w-4" />
           </Button>
         </Alert>
       ) : null}
@@ -142,68 +309,115 @@ export function ExpensesPage() {
           title={t.expenses.emptyTitle}
           description={t.expenses.emptyDesc}
           action={
-            <Link to="/maintenance">
-              <Button>{t.expenses.goToMaintenance}</Button>
-            </Link>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={handleOpenAddPart}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t.expenses.addPartBtn.replace(/^\+\s*/, '')}
+              </Button>
+              <Link to="/maintenance">
+                <Button variant="outline">{t.expenses.goToMaintenance}</Button>
+              </Link>
+            </div>
           }
         />
       ) : (
         <>
-          <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:flex-row sm:flex-wrap sm:items-center">
-            <div className="relative min-w-0 flex-1 sm:min-w-52">
-              <Search
-                className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                aria-label={t.expenses.searchPlaceholder}
-                className="pl-9"
-                placeholder={t.expenses.searchPlaceholder}
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-              />
+          <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3">
+            {/* Source segmented filter */}
+            <div
+              role="group"
+              aria-label={t.expenses.sourceFilterLabel}
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {(
+                [
+                  { id: 'all', label: t.expenses.sourceAll, icon: null },
+                  { id: 'workshop', label: t.expenses.sourceWorkshop, icon: Wrench },
+                  { id: 'self_purchased', label: t.expenses.sourceSelfPurchased, icon: Package },
+                ] as const
+              ).map(({ id, label, icon: Icon }) => (
+                <Button
+                  key={id}
+                  size="sm"
+                  variant={sourceFilter === id ? 'default' : 'outline'}
+                  aria-pressed={sourceFilter === id}
+                  onClick={() => setSourceFilter(id)}
+                >
+                  {Icon ? <Icon className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+                  {label}
+                </Button>
+              ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-              <Select
-                aria-label={t.expenses.periodAll}
-                className="sm:w-44"
-                value={period}
-                onChange={(event) => setPeriod(event.target.value as ExpensePeriodPreset)}
-              >
-                <option value="all">{t.expenses.periodAll}</option>
-                <option value="this_year">{t.expenses.periodThisYear}</option>
-                <option value="last_12_months">{t.expenses.periodLast12}</option>
-                <option value="last_6_months">{t.expenses.periodLast6}</option>
-                <option value="last_3_months">{t.expenses.periodLast3}</option>
-              </Select>
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="relative min-w-0 flex-1 sm:min-w-52">
+                <Search
+                  className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  aria-label={t.expenses.searchPlaceholder}
+                  className="pl-9"
+                  placeholder={t.expenses.searchPlaceholder}
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                />
+              </div>
 
-              <Select
-                aria-label={t.maintenance.categoryLabel}
-                className="sm:w-44"
-                value={categoryFilter}
-                onChange={(event) => setCategoryFilter(event.target.value)}
-              >
-                <option value="">{t.maintenance.allCategories}</option>
-                {MAINTENANCE_CATEGORIES.map((category) => (
-                  <option key={category} value={category}>
-                    {category}
-                  </option>
-                ))}
-              </Select>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                <Select
+                  aria-label={t.expenses.periodAll}
+                  className="sm:w-44"
+                  value={period}
+                  onChange={(event) => setPeriod(event.target.value as ExpensePeriodPreset)}
+                >
+                  <option value="all">{t.expenses.periodAll}</option>
+                  <option value="this_year">{t.expenses.periodThisYear}</option>
+                  <option value="last_12_months">{t.expenses.periodLast12}</option>
+                  <option value="last_6_months">{t.expenses.periodLast6}</option>
+                  <option value="last_3_months">{t.expenses.periodLast3}</option>
+                </Select>
+
+                <Select
+                  aria-label={t.maintenance.categoryLabel}
+                  className="sm:w-48"
+                  value={categoryFilter}
+                  onChange={(event) => setCategoryFilter(event.target.value)}
+                >
+                  <option value="">{t.maintenance.allCategories}</option>
+                  {sourceFilter !== 'workshop' ? (
+                    <optgroup label={t.expenses.categoryGroupSelfPurchased}>
+                      {PART_PURCHASE_CATEGORIES.map((category) => (
+                        <option key={category} value={category}>
+                          {t.expenses.partCategories[category]}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                  {sourceFilter !== 'self_purchased' ? (
+                    <optgroup label={t.expenses.categoryGroupWorkshop}>
+                      {MAINTENANCE_CATEGORIES.map((category) => (
+                        <option key={category} value={category}>
+                          {category}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                </Select>
+              </div>
+
+              {hasActiveFilters ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="self-start sm:self-auto"
+                  onClick={resetFilters}
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.common.clearFilters}
+                </Button>
+              ) : null}
             </div>
-
-            {hasActiveFilters ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="self-start sm:self-auto"
-                onClick={resetFilters}
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.common.clearFilters}
-              </Button>
-            ) : null}
           </div>
 
           {!summary ? (
@@ -238,13 +452,13 @@ export function ExpensesPage() {
               ) : null}
 
               <section
-                aria-label="Maintenance expense summary"
+                aria-label="Vehicle expense summary"
                 className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
               >
                 <Card>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm font-medium text-muted-foreground">
-                      {t.expenses.totalSpend}
+                      {t.expenses.totalExpenses}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -254,46 +468,50 @@ export function ExpensesPage() {
                     <p className="mt-1 text-xs text-muted-foreground">
                       {t.expenses.across} {summary.recordCount}{' '}
                       {summary.recordCount === 1
-                        ? t.expenses.serviceRecordSingular
-                        : t.expenses.serviceRecordPlural}
+                        ? t.expenses.itemSingular
+                        : t.expenses.itemPlural}
                     </p>
                   </CardContent>
                 </Card>
 
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">
-                      {t.expenses.averageCost}
+                    <CardTitle className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                      <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t.expenses.workshopTotal}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="truncate text-2xl font-semibold tracking-tight">
-                      {formatCurrency(summary.averageAmount, summary.currencyCode, language)}
+                      {formatCurrency(summary.workshopTotal, summary.currencyCode, language)}
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">{t.expenses.perRecorded}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {summary.workshopCount}{' '}
+                      {summary.workshopCount === 1
+                        ? t.expenses.serviceRecordSingular
+                        : t.expenses.serviceRecordPlural}{' '}
+                      · {summary.workshopSharePercent}% {t.expenses.ofTotal}
+                    </p>
                   </CardContent>
                 </Card>
 
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">
-                      {t.expenses.latestActiveMonth}
+                    <CardTitle className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+                      <Package className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t.expenses.selfPurchasedTotal}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="truncate text-2xl font-semibold tracking-tight">
-                      {summary.monthlyTotals[0]
-                        ? formatCurrency(
-                            summary.monthlyTotals[0].total,
-                            summary.currencyCode,
-                            language,
-                          )
-                        : '—'}
+                      {formatCurrency(summary.selfPurchasedTotal, summary.currencyCode, language)}
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {summary.monthlyTotals[0]
-                        ? `${formatMonth(summary.monthlyTotals[0].month, language)} (${summary.monthlyTotals[0].count} ${summary.monthlyTotals[0].count === 1 ? t.dashboard.recordSingular : t.dashboard.recordPlural})`
-                        : t.expenses.noMonthlyData}
+                      {summary.selfPurchasedCount}{' '}
+                      {summary.selfPurchasedCount === 1
+                        ? t.expenses.partSingular
+                        : t.expenses.partPlural}{' '}
+                      · {summary.selfPurchasedSharePercent}% {t.expenses.ofTotal}
                     </p>
                   </CardContent>
                 </Card>
@@ -307,9 +525,11 @@ export function ExpensesPage() {
                   <CardContent>
                     <div className="truncate text-2xl font-semibold tracking-tight">
                       {summary.categoryBreakdown[0]
-                        ? summary.categoryBreakdown[0].category === 'Uncategorized'
-                          ? t.common.uncategorized
-                          : summary.categoryBreakdown[0].category
+                        ? formatCategoryLabel(
+                            summary.categoryBreakdown[0].category === 'Uncategorized'
+                              ? null
+                              : summary.categoryBreakdown[0].category,
+                          )
                         : '—'}
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
@@ -383,27 +603,112 @@ export function ExpensesPage() {
                   <CardContent>
                     {/* Mobile stacked cards */}
                     <div className="divide-y divide-border md:hidden">
-                      {filteredRecords.map((record) => (
-                        <div key={record.id} className="space-y-1 py-3 first:pt-0 last:pb-0">
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="font-medium text-foreground">{record.title}</span>
-                            <span className="shrink-0 font-semibold text-foreground">
-                              {formatCurrency(record.costAmount, summary.currencyCode, language)}
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                            <span>{formatDate(record.serviceDate, language)}</span>
-                            <span>·</span>
-                            <span>{record.category ?? t.common.uncategorized}</span>
-                            {record.workshopName ? (
-                              <>
-                                <span>·</span>
-                                <span>{record.workshopName}</span>
-                              </>
+                      {filteredItems.map((item) => {
+                        const linkedTitle = item.linkedServiceRecordId
+                          ? recordsById.get(item.linkedServiceRecordId)
+                          : null
+                        return (
+                          <div key={item.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <Badge
+                                    variant={item.source === 'workshop' ? 'secondary' : 'ok'}
+                                  >
+                                    {item.source === 'workshop'
+                                      ? t.expenses.sourceWorkshop
+                                      : t.expenses.sourceSelfPurchased}
+                                  </Badge>
+                                  <span className="font-medium text-foreground">{item.title}</span>
+                                </div>
+                                {item.brandOrPartNumber ? (
+                                  <p className="text-xs text-muted-foreground">
+                                    {item.brandOrPartNumber}
+                                  </p>
+                                ) : null}
+                              </div>
+                              <span className="shrink-0 font-semibold text-foreground">
+                                {formatCurrency(item.amount, summary.currencyCode, language)}
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                              <span>{formatDate(item.date, language)}</span>
+                              <span>·</span>
+                              <span>{formatCategoryLabel(item.category)}</span>
+                              {item.vendorOrWorkshop ? (
+                                <>
+                                  <span>·</span>
+                                  <span>{item.vendorOrWorkshop}</span>
+                                </>
+                              ) : null}
+                              {item.source === 'self_purchased' &&
+                              item.quantity !== undefined &&
+                              item.quantity !== 1 ? (
+                                <>
+                                  <span>·</span>
+                                  <span>
+                                    {item.quantity} ×{' '}
+                                    {formatCurrency(
+                                      item.unitPrice ?? 0,
+                                      summary.currencyCode,
+                                      language,
+                                    )}
+                                  </span>
+                                </>
+                              ) : null}
+                            </div>
+
+                            {linkedTitle ? (
+                              <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                                <Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                <span>
+                                  {t.expenses.installedDuring}: {linkedTitle}
+                                </span>
+                              </p>
+                            ) : null}
+
+                            {item.source === 'self_purchased' || item.receiptPath ? (
+                              <div className="flex items-center gap-1 pt-1">
+                                {item.receiptPath ? (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => void handleOpenReceipt(item)}
+                                  >
+                                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                    {t.expenses.viewReceipt}
+                                  </Button>
+                                ) : null}
+                                {item.originalPartPurchase ? (
+                                  <>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      aria-label={t.expenses.editPart}
+                                      onClick={() =>
+                                        handleOpenEditPart(item.originalPartPurchase!)
+                                      }
+                                    >
+                                      <Pencil className="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      aria-label={t.expenses.deletePart}
+                                      onClick={() =>
+                                        setDeletingPurchase(item.originalPartPurchase!)
+                                      }
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                                    </Button>
+                                  </>
+                                ) : null}
+                              </div>
                             ) : null}
                           </div>
-                        </div>
-                      ))}
+                        )
+                      })}
                     </div>
 
                     {/* Desktop table */}
@@ -411,35 +716,120 @@ export function ExpensesPage() {
                       <table className="w-full text-left text-sm">
                         <thead>
                           <tr className="border-b border-border text-xs text-muted-foreground">
-                            <th className="pb-2 pr-4 font-medium">{t.odometer.date}</th>
-                            <th className="pb-2 pr-4 font-medium">{t.maintenance.serviceCol}</th>
-                            <th className="pb-2 pr-4 font-medium">
+                            <th className="pb-2 pr-3 font-medium">{t.odometer.date}</th>
+                            <th className="pb-2 pr-3 font-medium">{t.expenses.sourceCol}</th>
+                            <th className="pb-2 pr-3 font-medium">{t.maintenance.serviceCol}</th>
+                            <th className="pb-2 pr-3 font-medium">
                               {t.maintenance.categoryLabel}
                             </th>
-                            <th className="pb-2 pr-4 font-medium">{t.maintenance.workshopCol}</th>
-                            <th className="pb-2 text-right font-medium">{t.expenses.amountCol}</th>
+                            <th className="pb-2 pr-3 font-medium">
+                              {t.expenses.vendorWorkshopCol}
+                            </th>
+                            <th className="pb-2 pr-3 text-right font-medium">
+                              {t.expenses.amountCol}
+                            </th>
+                            <th className="pb-2 text-right font-medium">
+                              {t.expenses.actionsCol}
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
-                          {filteredRecords.map((record) => (
-                            <tr key={record.id}>
-                              <td className="py-2.5 pr-4 whitespace-nowrap text-foreground">
-                                {formatDate(record.serviceDate, language)}
-                              </td>
-                              <td className="py-2.5 pr-4 font-medium text-foreground">
-                                {record.title}
-                              </td>
-                              <td className="py-2.5 pr-4 text-muted-foreground">
-                                {record.category ?? t.common.uncategorized}
-                              </td>
-                              <td className="py-2.5 pr-4 text-muted-foreground">
-                                {record.workshopName ?? '—'}
-                              </td>
-                              <td className="py-2.5 text-right whitespace-nowrap font-medium text-foreground">
-                                {formatCurrency(record.costAmount, summary.currencyCode, language)}
-                              </td>
-                            </tr>
-                          ))}
+                          {filteredItems.map((item) => {
+                            const linkedTitle = item.linkedServiceRecordId
+                              ? recordsById.get(item.linkedServiceRecordId)
+                              : null
+                            return (
+                              <tr key={item.id}>
+                                <td className="py-2.5 pr-3 whitespace-nowrap text-foreground">
+                                  {formatDate(item.date, language)}
+                                </td>
+                                <td className="py-2.5 pr-3 whitespace-nowrap">
+                                  <Badge
+                                    variant={item.source === 'workshop' ? 'secondary' : 'ok'}
+                                  >
+                                    {item.source === 'workshop'
+                                      ? t.expenses.sourceWorkshop
+                                      : t.expenses.sourceSelfPurchased}
+                                  </Badge>
+                                </td>
+                                <td className="py-2.5 pr-3">
+                                  <div className="font-medium text-foreground">{item.title}</div>
+                                  {item.brandOrPartNumber ? (
+                                    <div className="text-xs text-muted-foreground">
+                                      {item.brandOrPartNumber}
+                                    </div>
+                                  ) : null}
+                                  {item.source === 'self_purchased' &&
+                                  item.quantity !== undefined &&
+                                  item.quantity !== 1 ? (
+                                    <div className="text-xs text-muted-foreground">
+                                      {item.quantity} ×{' '}
+                                      {formatCurrency(
+                                        item.unitPrice ?? 0,
+                                        summary.currencyCode,
+                                        language,
+                                      )}
+                                    </div>
+                                  ) : null}
+                                  {linkedTitle ? (
+                                    <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                                      <Link2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                      <span>
+                                        {t.expenses.installedDuring}: {linkedTitle}
+                                      </span>
+                                    </div>
+                                  ) : null}
+                                </td>
+                                <td className="py-2.5 pr-3 text-muted-foreground">
+                                  {formatCategoryLabel(item.category)}
+                                </td>
+                                <td className="py-2.5 pr-3 text-muted-foreground">
+                                  {item.vendorOrWorkshop ?? '—'}
+                                </td>
+                                <td className="py-2.5 pr-3 text-right whitespace-nowrap font-medium text-foreground">
+                                  {formatCurrency(item.amount, summary.currencyCode, language)}
+                                </td>
+                                <td className="py-2.5 text-right whitespace-nowrap">
+                                  <div className="inline-flex items-center justify-end gap-1">
+                                    {item.receiptPath ? (
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={t.expenses.viewReceipt}
+                                        onClick={() => void handleOpenReceipt(item)}
+                                      >
+                                        <ExternalLink className="h-3.5 w-3.5" />
+                                      </Button>
+                                    ) : null}
+                                    {item.originalPartPurchase ? (
+                                      <>
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          aria-label={t.expenses.editPart}
+                                          onClick={() =>
+                                            handleOpenEditPart(item.originalPartPurchase!)
+                                          }
+                                        >
+                                          <Pencil className="h-3.5 w-3.5" />
+                                        </Button>
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          aria-label={t.expenses.deletePart}
+                                          onClick={() =>
+                                            setDeletingPurchase(item.originalPartPurchase!)
+                                          }
+                                        >
+                                          <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                                        </Button>
+                                      </>
+                                    ) : null}
+                                  </div>
+                                </td>
+                              </tr>
+                            )
+                          })}
                         </tbody>
                       </table>
                     </div>
@@ -450,6 +840,43 @@ export function ExpensesPage() {
           )}
         </>
       )}
+
+      <PartPurchaseFormDialog
+        open={partDialogOpen}
+        onClose={() => {
+          setPartDialogOpen(false)
+          setEditingPurchase(null)
+        }}
+        maintenanceRecords={records}
+        defaultCurrency={defaultCurrency}
+        editingPurchase={editingPurchase}
+        onSubmit={handlePartFormSubmit}
+      />
+
+      <Dialog
+        open={Boolean(deletingPurchase)}
+        onClose={() => setDeletingPurchase(null)}
+        title={t.expenses.deletePartTitle}
+        description={deletingPurchase?.itemName}
+      >
+        <p className="text-sm text-muted-foreground">{t.expenses.deletePartConfirm}</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setDeletingPurchase(null)}
+            disabled={deletePartPurchase.isPending}
+          >
+            {t.common.cancel}
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={() => void handleConfirmDeletePart()}
+            disabled={deletePartPurchase.isPending}
+          >
+            {deletePartPurchase.isPending ? t.common.deleting : t.common.delete}
+          </Button>
+        </div>
+      </Dialog>
     </div>
   )
 }

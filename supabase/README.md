@@ -23,6 +23,7 @@ Run the migration files in order:
 5. `supabase/migrations/20261206000001_phase6_templates_diagnostics_saas.sql`
 6. `supabase/migrations/20261208000001_phase7_proactive_notifications.sql`
 7. `supabase/migrations/20261208000002_grant_service_role_notifications.sql`
+8. `supabase/migrations/20261221000001_part_purchases.sql`
 
 ## 3. Authentication URLs
 In **Authentication → URL Configuration**:

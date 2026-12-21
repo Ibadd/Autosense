@@ -1,5 +1,9 @@
 import { differenceInCalendarDays, isValid, parseISO, subMonths } from 'date-fns'
-import type { MonthlyExpenseSummary } from '@/lib/expense-engine'
+import type {
+  ExpenseSourceFilter,
+  MonthlyExpenseSummary,
+  UnifiedExpenseItem,
+} from '@/lib/expense-engine'
 import type {
   EvaluatedSchedule,
   MaintenanceSummaryCounts,
@@ -143,10 +147,21 @@ export interface MonthlyExpenseChartPoint {
   month: string
   total: number
   count: number
+  workshopTotal?: number
+  selfPurchasedTotal?: number
+  workshopCount?: number
+  selfPurchasedCount?: number
 }
 
 export function buildMonthlyExpenseChartData(
-  monthlyTotals: MonthlyExpenseSummary[],
+  monthlyTotals: Array<
+    MonthlyExpenseSummary & {
+      workshopTotal?: number
+      selfPurchasedTotal?: number
+      workshopCount?: number
+      selfPurchasedCount?: number
+    }
+  >,
   maxMonths = 12,
 ): MonthlyExpenseChartPoint[] {
   const valid = monthlyTotals
@@ -342,6 +357,44 @@ export function filterExpenseRecords(
       (record.workshopName?.toLowerCase().includes(q) ?? false) ||
       (record.description?.toLowerCase().includes(q) ?? false) ||
       (record.notes?.toLowerCase().includes(q) ?? false)
+    )
+  })
+}
+
+export interface UnifiedExpenseFilterOptions extends ExpenseFilterOptions {
+  source: ExpenseSourceFilter
+}
+
+export function filterUnifiedExpenses(
+  items: UnifiedExpenseItem[],
+  filters: UnifiedExpenseFilterOptions,
+): UnifiedExpenseItem[] {
+  const referenceDate = filters.referenceDate ?? new Date()
+  const cutoffIso = getCutoffIsoDate(filters.period, referenceDate)
+  const q = filters.query.trim().toLowerCase()
+
+  return items.filter((item) => {
+    if (filters.source !== 'all' && item.source !== filters.source) {
+      return false
+    }
+
+    if (cutoffIso && item.date < cutoffIso) {
+      return false
+    }
+
+    if (filters.category && (item.category ?? '') !== filters.category) {
+      return false
+    }
+
+    if (!q) return true
+
+    return (
+      item.title.toLowerCase().includes(q) ||
+      (item.category?.toLowerCase().includes(q) ?? false) ||
+      (item.vendorOrWorkshop?.toLowerCase().includes(q) ?? false) ||
+      (item.brandOrPartNumber?.toLowerCase().includes(q) ?? false) ||
+      (item.description?.toLowerCase().includes(q) ?? false) ||
+      (item.notes?.toLowerCase().includes(q) ?? false)
     )
   })
 }

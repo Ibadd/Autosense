@@ -220,3 +220,30 @@ export interface AiUsageLog {
   modelUsed: string | null
   createdAt: string
 }
+
+export type PartPurchaseCategory =
+  | 'spare_part'
+  | 'consumable'
+  | 'accessory'
+  | 'tires_wheels'
+  | 'other'
+
+export interface PartPurchase {
+  id: string
+  userId: string
+  vehicleId: string
+  itemName: string
+  category: PartPurchaseCategory
+  purchaseDate: string
+  quantity: number
+  unitPrice: number
+  totalCost: number
+  currencyCode: string
+  vendorOrStore: string | null
+  brandOrPartNumber: string | null
+  notes: string | null
+  receiptUrl: string | null
+  linkedServiceRecordId: string | null
+  createdAt: string
+  updatedAt: string
+}

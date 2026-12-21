@@ -104,4 +104,76 @@ describe('Vehicle service dossier export', () => {
       totalAmount: 650000,
     })
   })
+
+  it('includes self-purchased parts and workshop vs self-purchased totals in HTML and JSON exports', () => {
+    const evalResult = evaluateVehicleSchedules([], records, 55000)
+    const expenseReport = calculateMaintenanceExpenses(records, 'IDR')
+    const partPurchases = [
+      {
+        id: 'pp-1',
+        userId: 'u-1',
+        vehicleId: 'v-1',
+        itemName: 'KYB Shock Absorber',
+        category: 'spare_part' as const,
+        purchaseDate: '2026-11-10',
+        quantity: 2,
+        unitPrice: 450000,
+        totalCost: 900000,
+        currencyCode: 'IDR',
+        vendorOrStore: 'Tokopedia Official',
+        brandOrPartNumber: 'KYB-333390',
+        notes: 'Front pair',
+        receiptUrl: null,
+        linkedServiceRecordId: 'r-1',
+        createdAt: '2026-11-10T00:00:00Z',
+        updatedAt: '2026-11-10T00:00:00Z',
+      },
+    ]
+
+    const html = buildVehicleDossierHtml({
+      vehicle,
+      readings: [],
+      evaluatedSchedules: evalResult.items,
+      records,
+      partPurchases,
+      expenseReport,
+      obdSessions: [],
+      diagnosticSessions: [],
+      language: 'en',
+      generatedAtIso: '2026-12-06T09:00:00Z',
+    })
+    expect(html).toContain('Self-Purchased Parts &amp; Items')
+    expect(html).toContain('KYB Shock Absorber (KYB-333390)')
+    expect(html).toContain('Tokopedia Official')
+
+    const json = buildVehicleDossierJson({
+      vehicle,
+      readings: [],
+      evaluatedSchedules: evalResult.items,
+      records,
+      partPurchases,
+      expenseReport,
+      obdSessions: [],
+      diagnosticSessions: [],
+      language: 'en',
+      generatedAtIso: '2026-12-06T09:00:00Z',
+    })
+    const parsed = JSON.parse(json) as {
+      partPurchases: Array<{ itemName: string }>
+      expenseTotalsByCurrency: Array<{
+        currencyCode: string
+        totalAmount: number
+        workshopTotal: number
+        selfPurchasedTotal: number
+      }>
+    }
+    expect(parsed.partPurchases).toHaveLength(1)
+    expect(parsed.partPurchases[0].itemName).toBe('KYB Shock Absorber')
+    expect(parsed.expenseTotalsByCurrency[0]).toMatchObject({
+      currencyCode: 'IDR',
+      totalAmount: 1550000,
+      workshopTotal: 650000,
+      selfPurchasedTotal: 900000,
+    })
+  })
 })

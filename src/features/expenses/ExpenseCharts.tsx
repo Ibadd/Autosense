@@ -10,12 +10,17 @@ import {
   YAxis,
 } from 'recharts'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { isPartPurchaseCategory } from '@/features/part-purchases/constants'
 import { useLanguage } from '@/features/preferences/useLanguage'
 import {
   buildMonthlyExpenseChartData,
   type MonthlyExpenseChartPoint,
 } from '@/lib/analytics'
-import type { CategoryExpenseSummary, MonthlyExpenseSummary } from '@/lib/expense-engine'
+import type {
+  CategoryExpenseSummary,
+  MonthlyExpenseSummary,
+  UnifiedMonthlyExpenseSummary,
+} from '@/lib/expense-engine'
 import { formatCompactNumber, formatCurrency, formatMonth } from '@/lib/format'
 import type { AppLanguage } from '@/lib/i18n/translations'
 
@@ -35,6 +40,9 @@ interface MonthlySpendTooltipProps {
   language: AppLanguage
   recordSingular: string
   recordPlural: string
+  workshopLabel: string
+  selfPurchasedLabel: string
+  showBreakdown: boolean
 }
 
 function MonthlySpendTooltip({
@@ -44,6 +52,9 @@ function MonthlySpendTooltip({
   language,
   recordSingular,
   recordPlural,
+  workshopLabel,
+  selfPurchasedLabel,
+  showBreakdown,
 }: MonthlySpendTooltipProps) {
   if (!active || !payload || payload.length === 0) return null
   const point = payload[0]?.payload
@@ -55,7 +66,35 @@ function MonthlySpendTooltip({
       <p className="mt-1 font-semibold">
         {formatCurrency(point.total, currencyCode, language)}
       </p>
-      <p className="text-muted-foreground">
+      {showBreakdown ? (
+        <div className="mt-1.5 space-y-1 border-t border-border pt-1.5">
+          <div className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: 'var(--chart-1)' }}
+              />
+              {workshopLabel}
+            </span>
+            <span className="font-medium">
+              {formatCurrency(point.workshopTotal ?? 0, currencyCode, language)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: 'var(--chart-2)' }}
+              />
+              {selfPurchasedLabel}
+            </span>
+            <span className="font-medium">
+              {formatCurrency(point.selfPurchasedTotal ?? 0, currencyCode, language)}
+            </span>
+          </div>
+        </div>
+      ) : null}
+      <p className="mt-1 text-muted-foreground">
         {point.count} {point.count === 1 ? recordSingular : recordPlural}
       </p>
     </div>
@@ -63,7 +102,7 @@ function MonthlySpendTooltip({
 }
 
 interface MonthlySpendChartProps {
-  monthlyTotals: MonthlyExpenseSummary[]
+  monthlyTotals: Array<MonthlyExpenseSummary | UnifiedMonthlyExpenseSummary>
   currencyCode: string
   title?: string
   description?: string
@@ -81,6 +120,9 @@ export function MonthlySpendChart({
 }: MonthlySpendChartProps) {
   const { language, t } = useLanguage()
   const chartData = buildMonthlyExpenseChartData(monthlyTotals, maxMonths)
+  const hasSourceBreakdown = chartData.some(
+    (point) => point.workshopTotal !== undefined || point.selfPurchasedTotal !== undefined,
+  )
 
   return (
     <Card className="min-w-0">
@@ -97,52 +139,97 @@ export function MonthlySpendChart({
             {t.expenses.noMonthlyData}
           </p>
         ) : (
-          <div className="h-56 w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={chartData}
-                margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-              >
-                <CartesianGrid
-                  stroke="var(--chart-grid)"
-                  strokeDasharray="3 3"
-                  vertical={false}
-                />
-                <XAxis
-                  dataKey="month"
-                  tickFormatter={(value: string) => formatMonth(value, language)}
-                  tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                  minTickGap={16}
-                />
-                <YAxis
-                  tickFormatter={(value: number) => formatCompactNumber(value, language)}
-                  tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                  width={52}
-                />
-                <Tooltip
-                  cursor={{ fill: 'var(--muted)', opacity: 0.45 }}
-                  content={
-                    <MonthlySpendTooltip
-                      currencyCode={currencyCode}
-                      language={language}
-                      recordSingular={t.dashboard.recordSingular}
-                      recordPlural={t.dashboard.recordPlural}
+          <div className="space-y-3">
+            {hasSourceBreakdown ? (
+              <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-sm"
+                    style={{ backgroundColor: 'var(--chart-1)' }}
+                  />
+                  {t.expenses.sourceWorkshop}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-sm"
+                    style={{ backgroundColor: 'var(--chart-2)' }}
+                  />
+                  {t.expenses.sourceSelfPurchased}
+                </span>
+              </div>
+            ) : null}
+
+            <div className="h-56 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={chartData}
+                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                >
+                  <CartesianGrid
+                    stroke="var(--chart-grid)"
+                    strokeDasharray="3 3"
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="month"
+                    tickFormatter={(value: string) => formatMonth(value, language)}
+                    tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                    minTickGap={16}
+                  />
+                  <YAxis
+                    tickFormatter={(value: number) => formatCompactNumber(value, language)}
+                    tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={52}
+                  />
+                  <Tooltip
+                    cursor={{ fill: 'var(--muted)', opacity: 0.45 }}
+                    content={
+                      <MonthlySpendTooltip
+                        currencyCode={currencyCode}
+                        language={language}
+                        recordSingular={t.expenses.itemSingular}
+                        recordPlural={t.expenses.itemPlural}
+                        workshopLabel={t.expenses.sourceWorkshop}
+                        selfPurchasedLabel={t.expenses.sourceSelfPurchased}
+                        showBreakdown={hasSourceBreakdown}
+                      />
+                    }
+                  />
+                  {hasSourceBreakdown ? (
+                    <>
+                      <Bar
+                        dataKey="workshopTotal"
+                        stackId="spend"
+                        fill="var(--chart-1)"
+                        radius={[0, 0, 0, 0]}
+                        maxBarSize={42}
+                        isAnimationActive={false}
+                      />
+                      <Bar
+                        dataKey="selfPurchasedTotal"
+                        stackId="spend"
+                        fill="var(--chart-2)"
+                        radius={[4, 4, 0, 0]}
+                        maxBarSize={42}
+                        isAnimationActive={false}
+                      />
+                    </>
+                  ) : (
+                    <Bar
+                      dataKey="total"
+                      fill="var(--chart-1)"
+                      radius={[4, 4, 0, 0]}
+                      maxBarSize={42}
+                      isAnimationActive={false}
                     />
-                  }
-                />
-                <Bar
-                  dataKey="total"
-                  fill="var(--chart-1)"
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={42}
-                  isAnimationActive={false}
-                />
-              </BarChart>
-            </ResponsiveContainer>
+                  )}
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         )}
       </CardContent>
@@ -152,6 +239,7 @@ export function MonthlySpendChart({
 
 interface CategoryDatum extends CategoryExpenseSummary {
   fill: string
+  displayLabel: string
 }
 
 interface CategoryTooltipProps {
@@ -178,7 +266,7 @@ function CategoryTooltip({
           className="h-2.5 w-2.5 shrink-0 rounded-full"
           style={{ backgroundColor: item.fill }}
         />
-        <span>{item.category}</span>
+        <span>{item.displayLabel}</span>
       </div>
       <p className="mt-1 font-semibold">
         {formatCurrency(item.total, currencyCode, language)}
@@ -199,11 +287,19 @@ export function CategorySpendChart({
 }: CategorySpendChartProps) {
   const { language, t } = useLanguage()
 
-  const chartData: CategoryDatum[] = categoryBreakdown.map((item, idx) => ({
-    ...item,
-    category: item.category === 'Uncategorized' ? t.common.uncategorized : item.category,
-    fill: CATEGORY_CHART_COLORS[idx % CATEGORY_CHART_COLORS.length],
-  }))
+  const chartData: CategoryDatum[] = categoryBreakdown.map((item, idx) => {
+    const displayLabel =
+      item.category === 'Uncategorized'
+        ? t.common.uncategorized
+        : isPartPurchaseCategory(item.category)
+          ? t.expenses.partCategories[item.category]
+          : item.category
+    return {
+      ...item,
+      displayLabel,
+      fill: CATEGORY_CHART_COLORS[idx % CATEGORY_CHART_COLORS.length],
+    }
+  })
 
   return (
     <Card className="min-w-0">
@@ -224,7 +320,7 @@ export function CategorySpendChart({
                   <Pie
                     data={chartData}
                     dataKey="total"
-                    nameKey="category"
+                    nameKey="displayLabel"
                     cx="50%"
                     cy="50%"
                     innerRadius={48}
@@ -251,7 +347,7 @@ export function CategorySpendChart({
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{ backgroundColor: item.fill }}
                       />
-                      <span className="truncate">{item.category}</span>
+                      <span className="truncate">{item.displayLabel}</span>
                       <span className="shrink-0 font-normal text-muted-foreground">
                         ({item.count} · {t.expenses.avgShort}{' '}
                         {formatCurrency(item.average, currencyCode, language)})

@@ -40,6 +40,7 @@ import {
   getLatestOdometerReading,
   type OdometerFormValues,
 } from '@/features/odometer/validation'
+import { usePartPurchases } from '@/features/part-purchases/hooks'
 import { useLanguage } from '@/features/preferences/useLanguage'
 import { useUserProfile } from '@/features/settings/hooks'
 import { useCreateVehicle } from '@/features/vehicles/hooks'
@@ -47,7 +48,7 @@ import type { VehicleFormValues } from '@/features/vehicles/schemas'
 import { useActiveVehicle } from '@/features/vehicles/useActiveVehicle'
 import { VehicleFormDialog } from '@/features/vehicles/VehicleFormDialog'
 import { getErrorMessage } from '@/lib/errors'
-import { calculateMaintenanceExpenses } from '@/lib/expense-engine'
+import { buildUnifiedExpenses, calculateUnifiedExpenses } from '@/lib/expense-engine'
 import {
   formatCurrency,
   formatDate,
@@ -68,9 +69,11 @@ export function DashboardPage() {
   const readingsQuery = useOdometerReadings(vehicleId)
   const schedulesQuery = useMaintenanceSchedules(vehicleId)
   const recordsQuery = useMaintenanceRecords(vehicleId)
+  const partPurchasesQuery = usePartPurchases(vehicleId)
   const readings = useMemo(() => readingsQuery.data ?? [], [readingsQuery.data])
   const schedules = useMemo(() => schedulesQuery.data ?? [], [schedulesQuery.data])
   const records = useMemo(() => recordsQuery.data ?? [], [recordsQuery.data])
+  const partPurchases = useMemo(() => partPurchasesQuery.data ?? [], [partPurchasesQuery.data])
   const createOdometer = useCreateOdometerReading(vehicleId ?? '')
   const createRecord = useCreateMaintenanceRecord(vehicleId ?? '')
 
@@ -93,8 +96,12 @@ export function DashboardPage() {
   )
 
   const expenseReport = useMemo(
-    () => calculateMaintenanceExpenses(records, defaultCurrency),
-    [records, defaultCurrency],
+    () =>
+      calculateUnifiedExpenses(
+        buildUnifiedExpenses(records, partPurchases),
+        defaultCurrency,
+      ),
+    [records, partPurchases, defaultCurrency],
   )
 
   const priorityItems = useMemo(
@@ -111,11 +118,13 @@ export function DashboardPage() {
 
   const recentRecords = useMemo(() => records.slice(0, 5), [records])
 
-  const dataError = readingsQuery.error ?? schedulesQuery.error ?? recordsQuery.error
+  const dataError =
+    readingsQuery.error ?? schedulesQuery.error ?? recordsQuery.error ?? partPurchasesQuery.error
   const retryAll = () => {
     void readingsQuery.refetch()
     void schedulesQuery.refetch()
     void recordsQuery.refetch()
+    void partPurchasesQuery.refetch()
   }
 
   const handleAddVehicle = async (values: VehicleFormValues) => {
