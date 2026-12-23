@@ -43,16 +43,16 @@ export function Dialog({ open, onClose, title, description, children, className 
     >
       <div
         aria-hidden="true"
-        className="fixed inset-0 bg-foreground/35 backdrop-blur-[2px] transition-opacity duration-150"
+        className="fixed inset-0 bg-black/40 backdrop-blur-[3px] transition-opacity duration-150"
         onClick={onClose}
       />
       <div
         className={cn(
-          'relative z-10 max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border/70 bg-card p-5 shadow-2xl sm:p-6',
+          'cb-float relative z-10 max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-[22px] p-5 text-[var(--cb-text)] sm:p-6',
           className,
         )}
       >
-        <div className="mb-5 flex items-start justify-between gap-4 border-b border-border/60 pb-4">
+        <div className="mb-5 flex items-start justify-between gap-4 border-b border-[var(--cb-line)] pb-4">
           <div className="min-w-0">
             <h2 id={titleId} className="text-lg font-semibold tracking-tight text-foreground">
               {title}
@@ -64,7 +64,7 @@ export function Dialog({ open, onClose, title, description, children, className 
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 shrink-0 rounded-lg"
+            className="h-8 w-8 shrink-0 rounded-full"
             aria-label="Close dialog"
             onClick={onClose}
           >

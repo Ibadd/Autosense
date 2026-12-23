@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   ThemeContext,
+  type CorbelPalette,
   type ResolvedTheme,
   type ThemeContextValue,
   type ThemeMode,
 } from '@/features/preferences/useTheme'
 
 const THEME_STORAGE_KEY = 'autosense:theme'
+const PALETTE_STORAGE_KEY = 'autosense:palette'
 
 function readStoredTheme(): ThemeMode {
   try {
@@ -20,6 +22,18 @@ function readStoredTheme(): ThemeMode {
   return 'system'
 }
 
+function readStoredPalette(): CorbelPalette {
+  try {
+    const value = window.localStorage.getItem(PALETTE_STORAGE_KEY)
+    if (value === 'mono' || value === 'ocean' || value === 'sage' || value === 'pastel') {
+      return value
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return 'mono'
+}
+
 function getSystemTheme(): ResolvedTheme {
   if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
@@ -30,13 +44,22 @@ function getSystemTheme(): ResolvedTheme {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(readStoredTheme)
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(getSystemTheme)
+  const [palette, setPaletteState] = useState<CorbelPalette>(readStoredPalette)
 
   const resolvedTheme: ResolvedTheme = theme === 'system' ? systemTheme : theme
 
   useEffect(() => {
     const root = document.documentElement
+    root.classList.add('cb')
     root.classList.toggle('dark', resolvedTheme === 'dark')
+    root.setAttribute('data-theme', resolvedTheme)
   }, [resolvedTheme])
+
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.add('cb')
+    root.setAttribute('data-palette', palette)
+  }, [palette])
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
@@ -61,14 +84,25 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')
   }, [resolvedTheme, setTheme])
 
+  const setPalette = useCallback((nextPalette: CorbelPalette) => {
+    setPaletteState(nextPalette)
+    try {
+      window.localStorage.setItem(PALETTE_STORAGE_KEY, nextPalette)
+    } catch {
+      // Ignore storage errors
+    }
+  }, [])
+
   const value = useMemo<ThemeContextValue>(
     () => ({
       theme,
       resolvedTheme,
       setTheme,
       toggleTheme,
+      palette,
+      setPalette,
     }),
-    [theme, resolvedTheme, setTheme, toggleTheme],
+    [theme, resolvedTheme, setTheme, toggleTheme, palette, setPalette],
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

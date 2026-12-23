@@ -1,17 +1,26 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import {
-  AlertTriangle,
-  CalendarClock,
   Car,
   CheckCircle2,
   Gauge,
   Plus,
-  Receipt,
   RefreshCw,
   Sparkles,
   Wrench,
 } from 'lucide-react'
+import { CostCompositionRing } from '@/components/corbel/CostCompositionRing'
+import {
+  Count,
+  Delta,
+  Equaliser,
+  KpiTile,
+  MiniBars,
+  MiniRing,
+  Spark,
+} from '@/components/corbel/CorbelPrimitives'
+import { HatchedSpendChart } from '@/components/corbel/HatchedSpendChart'
+import { VehicleHealthGauge } from '@/components/corbel/VehicleHealthGauge'
 import { EmptyState } from '@/components/layout/EmptyState'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert } from '@/components/ui/alert'
@@ -19,9 +28,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { SmartServiceEntryDialog } from '@/features/ai/SmartServiceEntryDialog'
-import { MaintenanceStatusChart } from '@/features/dashboard/MaintenanceStatusChart'
 import { OdometerTrendChart } from '@/features/dashboard/OdometerTrendChart'
-import { MonthlySpendChart } from '@/features/expenses/ExpenseCharts'
 import {
   useCreateMaintenanceRecord,
   useMaintenanceRecords,
@@ -60,6 +67,7 @@ import { evaluateVehicleSchedules } from '@/lib/maintenance-engine'
 import type { MaintenanceSchedule } from '@/types/domain'
 
 export function DashboardPage() {
+  const navigate = useNavigate()
   const { activeVehicle, setActiveVehicleId, isLoading, error } = useActiveVehicle()
   const { data: profile } = useUserProfile()
   const { language, t } = useLanguage()
@@ -118,6 +126,14 @@ export function DashboardPage() {
 
   const recentRecords = useMemo(() => records.slice(0, 5), [records])
 
+  const odometerSparkValues = useMemo(() => {
+    const sorted = [...readings]
+      .sort((a, b) => a.readingDate.localeCompare(b.readingDate))
+      .slice(-8)
+      .map((r) => r.odometerKm)
+    return sorted.length >= 2 ? sorted : [0, latestReading?.odometerKm ?? 0]
+  }, [readings, latestReading])
+
   const dataError =
     readingsQuery.error ?? schedulesQuery.error ?? recordsQuery.error ?? partPurchasesQuery.error
   const retryAll = () => {
@@ -154,25 +170,20 @@ export function DashboardPage() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[1, 2, 3, 4].map((n) => (
             <Card key={n} className="p-5">
-              <div className="flex items-center justify-between">
-                <div className="h-3.5 w-24 animate-pulse rounded bg-muted" />
-                <div className="h-8 w-8 animate-pulse rounded-lg bg-muted" />
-              </div>
+              <div className="h-3.5 w-24 animate-pulse rounded bg-muted" />
               <div className="mt-3 h-7 w-32 animate-pulse rounded bg-muted" />
-              <div className="mt-2 h-3 w-36 animate-pulse rounded bg-muted/70" />
+              <div className="mt-3 h-3 w-36 animate-pulse rounded bg-muted/70" />
             </Card>
           ))}
         </div>
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card className="p-5">
+        <div className="grid gap-5 lg:grid-cols-12">
+          <Card className="p-5 lg:col-span-4">
             <div className="h-4 w-40 animate-pulse rounded bg-muted" />
-            <div className="mt-2 h-3 w-56 animate-pulse rounded bg-muted/70" />
-            <div className="mt-6 h-44 animate-pulse rounded-lg bg-muted/50" />
+            <div className="mt-6 h-44 animate-pulse rounded-2xl bg-muted/50" />
           </Card>
-          <Card className="p-5">
+          <Card className="p-5 lg:col-span-8">
             <div className="h-4 w-40 animate-pulse rounded bg-muted" />
-            <div className="mt-2 h-3 w-56 animate-pulse rounded bg-muted/70" />
-            <div className="mt-6 h-44 animate-pulse rounded-lg bg-muted/50" />
+            <div className="mt-6 h-44 animate-pulse rounded-2xl bg-muted/50" />
           </Card>
         </div>
       </div>
@@ -225,11 +236,31 @@ export function DashboardPage() {
 
   const subtitle = formatVehicleSubtitle(activeVehicle)
   const upcomingCount = evaluation.counts.dueSoon + evaluation.counts.due
-  const primaryCurrency = expenseReport.currencies[0] ?? null
-  const primaryExpense = primaryCurrency ? expenseReport.byCurrency[primaryCurrency] : null
+  const activeSchedulesCount =
+    evaluation.counts.upToDate +
+    evaluation.counts.dueSoon +
+    evaluation.counts.due +
+    evaluation.counts.overdue +
+    evaluation.counts.unknown
+  const upToDateShare =
+    activeSchedulesCount > 0 ? evaluation.counts.upToDate / activeSchedulesCount : 0
+  const primaryCurrency = expenseReport.currencies[0] ?? defaultCurrency
+  const primaryExpense = expenseReport.byCurrency[primaryCurrency] ?? null
+
+  const recentMonthlyEq = (() => {
+    if (!primaryExpense || primaryExpense.monthlyTotals.length === 0) {
+      return [0.2, 0.35, 0.25, 0.45, 0.3, 0.5]
+    }
+    const last6 = [...primaryExpense.monthlyTotals]
+      .sort((a, b) => a.month.localeCompare(b.month))
+      .slice(-6)
+      .map((m) => m.total)
+    const peak = Math.max(...last6, 1)
+    return last6.map((v) => Math.max(0.15, v / peak))
+  })()
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={formatVehicleTitle(activeVehicle)}
         description={
@@ -241,7 +272,7 @@ export function DashboardPage() {
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <Button
               variant="outline"
-              className="w-full px-2.5 text-xs sm:w-auto sm:px-4 sm:text-sm"
+              className="w-full px-3 text-xs sm:w-auto sm:px-4 sm:text-sm"
               onClick={() => setOdometerModalOpen(true)}
             >
               <Gauge className="h-4 w-4" aria-hidden="true" />
@@ -249,14 +280,14 @@ export function DashboardPage() {
             </Button>
             <Button
               variant="outline"
-              className="w-full px-2.5 text-xs sm:w-auto sm:px-4 sm:text-sm"
+              className="w-full px-3 text-xs sm:w-auto sm:px-4 sm:text-sm"
               onClick={() => setSmartEntryOpen(true)}
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
               {t.ai.smartEntryBtn}
             </Button>
             <Button
-              className="col-span-2 w-full px-2.5 text-xs sm:col-span-1 sm:w-auto sm:px-4 sm:text-sm"
+              className="col-span-2 w-full px-3 text-xs sm:col-span-1 sm:w-auto sm:px-4 sm:text-sm"
               onClick={() => {
                 setPresetSchedule(null)
                 setRecordDialogOpen(true)
@@ -282,132 +313,128 @@ export function DashboardPage() {
         </Alert>
       ) : null}
 
+      {/* 4 Corbel Contrasting KPI Tiles */}
       <section
         aria-label="Vehicle summary metrics"
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4"
       >
-        <Card className="hover:border-border">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              {t.dashboard.currentOdometer}
-            </CardTitle>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
-              <Gauge className="h-4 w-4" aria-hidden="true" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold tracking-tight tabular-nums">
-              {formatOdometer(latestReading?.odometerKm, language)}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+        <KpiTile
+          i={0}
+          tone="sky"
+          label={t.dashboard.currentOdometer}
+          valueNode={
+            latestReading ? (
+              <Count
+                value={latestReading.odometerKm}
+                format={(n) => formatOdometer(Math.round(n), language)}
+              />
+            ) : (
+              '—'
+            )
+          }
+          metaNode={
+            <span>
               {latestReading
                 ? `${t.dashboard.updatedOn} ${formatDate(latestReading.readingDate, language)}`
                 : t.dashboard.logReadingHint}
-            </p>
-          </CardContent>
-        </Card>
+            </span>
+          }
+          actionLabel={t.dashboard.kpiViewOdometer}
+          onAction={() => setOdometerModalOpen(true)}
+          visual={<Spark values={odometerSparkValues} delay={0.2} />}
+        />
 
-        <Card className="hover:border-border">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              {t.dashboard.upcomingMaintenance}
-            </CardTitle>
-            <div
-              className={
-                upcomingCount > 0
-                  ? 'flex h-8 w-8 items-center justify-center rounded-lg bg-status-soon text-status-soon-foreground'
-                  : 'flex h-8 w-8 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground'
-              }
-            >
-              <CalendarClock className="h-4 w-4" aria-hidden="true" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold tracking-tight tabular-nums">
-              {upcomingCount}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-              {evaluation.counts.due} {t.dashboard.dueCountSuffix} · {evaluation.counts.dueSoon}{' '}
-              {t.dashboard.dueSoonCountSuffix}
-            </p>
-          </CardContent>
-        </Card>
+        <KpiTile
+          i={1}
+          tone="mint"
+          label={t.dashboard.upcomingMaintenance}
+          valueNode={<Count value={upcomingCount} format={(n) => String(Math.round(n))} />}
+          metaNode={
+            <>
+              <Delta
+                label={`${evaluation.counts.due} ${t.dashboard.dueCountSuffix}`}
+                down={evaluation.counts.due > 0}
+              />
+              <span>
+                {evaluation.counts.dueSoon} {t.dashboard.dueSoonCountSuffix}
+              </span>
+            </>
+          }
+          actionLabel={t.dashboard.kpiViewMaintenance}
+          onAction={() => navigate('/maintenance')}
+          visual={
+            <MiniBars
+              values={[
+                evaluation.counts.upToDate,
+                evaluation.counts.dueSoon,
+                evaluation.counts.due,
+                evaluation.counts.overdue,
+              ]}
+              delay={0.22}
+            />
+          }
+        />
 
-        <Card className="hover:border-border">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              {t.dashboard.overdueItems}
-            </CardTitle>
-            <div
-              className={
-                evaluation.counts.overdue > 0
-                  ? 'flex h-8 w-8 items-center justify-center rounded-lg bg-status-overdue text-status-overdue-foreground'
-                  : 'flex h-8 w-8 items-center justify-center rounded-lg bg-status-ok text-status-ok-foreground'
-              }
-            >
-              {evaluation.counts.overdue > 0 ? (
-                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              )}
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div
-              className={
-                evaluation.counts.overdue > 0
-                  ? 'text-2xl font-semibold tracking-tight text-status-overdue-foreground tabular-nums'
-                  : 'text-2xl font-semibold tracking-tight tabular-nums'
-              }
-            >
-              {evaluation.counts.overdue}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-              {evaluation.counts.upToDate} {t.dashboard.upToDateSuffix} ·{' '}
-              {evaluation.counts.unknown} {t.dashboard.unknownSuffix}
-            </p>
-          </CardContent>
-        </Card>
+        <KpiTile
+          i={2}
+          tone="lemon"
+          label={t.dashboard.overdueItems}
+          valueNode={
+            <Count value={evaluation.counts.overdue} format={(n) => String(Math.round(n))} />
+          }
+          metaNode={
+            <>
+              <Delta
+                label={`${evaluation.counts.upToDate} ${t.dashboard.upToDateSuffix}`}
+                down={evaluation.counts.overdue > 0}
+              />
+              <span>
+                {activeSchedulesCount} {t.dashboard.kpiActiveTracked}
+              </span>
+            </>
+          }
+          actionLabel={t.dashboard.kpiViewMaintenance}
+          onAction={() => navigate('/maintenance')}
+          visual={<MiniRing share={upToDateShare} delay={0.24} />}
+        />
 
-        <Card className="hover:border-border">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              {t.dashboard.maintenanceSpend}
-            </CardTitle>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
-              <Receipt className="h-4 w-4" aria-hidden="true" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="truncate text-2xl font-semibold tracking-tight tabular-nums">
+        <KpiTile
+          i={3}
+          tone="coral"
+          label={t.dashboard.maintenanceSpend}
+          valueNode={
+            primaryExpense ? (
+              <Count
+                value={primaryExpense.totalAmount}
+                format={(n) => formatCurrency(Math.round(n), primaryExpense.currencyCode, language)}
+              />
+            ) : (
+              '—'
+            )
+          }
+          metaNode={
+            <span>
               {primaryExpense
-                ? formatCurrency(primaryExpense.totalAmount, primaryExpense.currencyCode, language)
-                : '—'}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-              {primaryExpense
-                ? `${primaryExpense.recordCount} ${primaryExpense.recordCount === 1 ? t.dashboard.recordSingular : t.dashboard.recordPlural}${expenseReport.currencies.length > 1 ? ` · +${expenseReport.currencies.length - 1} ${t.dashboard.otherCurrency}` : ''}`
+                ? `${primaryExpense.recordCount} ${primaryExpense.recordCount === 1 ? t.dashboard.recordSingular : t.dashboard.recordPlural}`
                 : t.dashboard.noCostsYet}
-            </p>
-          </CardContent>
-        </Card>
+            </span>
+          }
+          actionLabel={t.dashboard.kpiViewExpenses}
+          onAction={() => navigate('/expenses')}
+          visual={<Equaliser values={recentMonthlyEq} delay={0.26} />}
+        />
       </section>
 
-      <section
-        aria-label="Vehicle maintenance charts"
-        className="grid gap-6 lg:grid-cols-2"
-      >
-        <MaintenanceStatusChart counts={evaluation.counts} />
-        <OdometerTrendChart readings={readings} />
-      </section>
+      {/* Hero Corbel Row: Health Score Gauge + Hatched Monthly Spend Chart */}
+      <section aria-label="Vehicle health and spending" className="grid gap-4 lg:grid-cols-12">
+        <VehicleHealthGauge counts={evaluation.counts} index={1} className="lg:col-span-4" />
 
-      {primaryExpense && primaryExpense.monthlyTotals.length > 0 ? (
-        <MonthlySpendChart
-          monthlyTotals={primaryExpense.monthlyTotals}
-          currencyCode={primaryExpense.currencyCode}
-          title={`${t.dashboard.monthlySpendChartTitle} (${primaryExpense.currencyCode})`}
-          description={t.dashboard.monthlySpendChartDesc}
-          maxMonths={6}
+        <HatchedSpendChart
+          monthlyTotals={primaryExpense?.monthlyTotals ?? []}
+          currencyCode={primaryCurrency}
+          maxMonths={12}
+          index={2}
+          className="lg:col-span-8"
           action={
             <Link to="/expenses">
               <Button variant="outline" size="sm">
@@ -416,9 +443,27 @@ export function DashboardPage() {
             </Link>
           }
         />
-      ) : null}
+      </section>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      {/* Cost Composition Ring + Odometer Trend */}
+      <section aria-label="Cost breakdown and odometer trend" className="grid gap-4 lg:grid-cols-12">
+        <CostCompositionRing
+          workshopTotal={primaryExpense?.workshopTotal ?? 0}
+          selfPurchasedTotal={primaryExpense?.selfPurchasedTotal ?? 0}
+          workshopCount={primaryExpense?.workshopCount ?? 0}
+          selfPurchasedCount={primaryExpense?.selfPurchasedCount ?? 0}
+          currencyCode={primaryCurrency}
+          index={3}
+          className="lg:col-span-5"
+        />
+
+        <div className="min-w-0 lg:col-span-7">
+          <OdometerTrendChart readings={readings} />
+        </div>
+      </section>
+
+      {/* Maintenance Overview + Recent Service */}
+      <div className="grid gap-4 lg:grid-cols-3">
         <Card className="min-w-0 lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <div>
@@ -433,7 +478,7 @@ export function DashboardPage() {
           </CardHeader>
           <CardContent>
             {schedules.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-border px-4 py-8 text-center">
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--cb-line-2)] px-4 py-8 text-center">
                 <Wrench className="mb-2 h-6 w-6 text-muted-foreground" aria-hidden="true" />
                 <p className="text-sm font-medium text-foreground">
                   {t.dashboard.noSchedulesTitle}
@@ -448,12 +493,12 @@ export function DashboardPage() {
                 </Link>
               </div>
             ) : priorityItems.length === 0 ? (
-              <div className="flex items-center gap-3 rounded-md bg-status-ok px-4 py-3 text-sm text-status-ok-foreground">
+              <div className="flex items-center gap-3 rounded-2xl bg-status-ok px-4 py-3 text-sm text-status-ok-foreground">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{t.dashboard.allUpToDate}</span>
               </div>
             ) : (
-              <div className="divide-y divide-border/60">
+              <div className="divide-y divide-[var(--cb-line)]">
                 {priorityItems.slice(0, 6).map((item) => (
                   <div
                     key={item.schedule.id}
@@ -515,7 +560,7 @@ export function DashboardPage() {
             {recentRecords.length === 0 ? (
               <p className="py-6 text-sm text-muted-foreground">{t.dashboard.noServiceYet}</p>
             ) : (
-              <ul className="divide-y divide-border/60 text-sm">
+              <ul className="divide-y divide-[var(--cb-line)] text-sm">
                 {recentRecords.map((record) => (
                   <li key={record.id} className="py-2.5 first:pt-0 last:pb-0">
                     <div className="flex items-start justify-between gap-2">

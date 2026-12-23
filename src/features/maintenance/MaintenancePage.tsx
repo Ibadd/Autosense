@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import { EmptyState } from '@/components/layout/EmptyState'
+import { Segmented } from '@/components/corbel/CorbelPrimitives'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -409,30 +410,17 @@ export function MaintenancePage() {
         </Alert>
       ) : null}
 
-      <div className="inline-flex rounded-xl bg-muted/75 p-1 ring-1 ring-border/50">
-        <button
-          type="button"
-          onClick={() => setTab('schedules')}
-          className={`inline-flex min-h-[36px] items-center justify-center rounded-lg px-3.5 py-1.5 text-xs font-medium tabular-nums transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 sm:text-sm ${
-            tab === 'schedules'
-              ? 'bg-card text-foreground shadow-xs ring-1 ring-border/50'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          {t.maintenance.schedulesTab} ({schedules.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('history')}
-          className={`inline-flex min-h-[36px] items-center justify-center rounded-lg px-3.5 py-1.5 text-xs font-medium tabular-nums transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 sm:text-sm ${
-            tab === 'history'
-              ? 'bg-card text-foreground shadow-xs ring-1 ring-border/50'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          {t.maintenance.historyTab} ({records.length})
-        </button>
-      </div>
+      <Segmented
+        tabs
+        label={t.maintenance.title}
+        layoutGroupId="maintenance-tab-seg"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { id: 'schedules', label: t.maintenance.schedulesTab, count: schedules.length },
+          { id: 'history', label: t.maintenance.historyTab, count: records.length },
+        ]}
+      />
 
       {tab === 'schedules' ? (
         <div className="space-y-4">

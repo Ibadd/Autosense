@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="cb" data-palette="mono" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -7,25 +7,39 @@
       name="description"
       content="AutoSense — Vehicle maintenance records, configurable schedules, odometer logs, and expense tracking."
     />
-    <meta name="theme-color" content="#1e293b" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#efefed" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="AutoSense" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <title>AutoSense — Vehicle Maintenance Management</title>
     <script>
       ;(function () {
         try {
+          var root = document.documentElement
           var saved = localStorage.getItem('autosense:theme')
           var prefersDark =
             window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
           var isDark = saved === 'dark' || ((!saved || saved === 'system') && prefersDark)
-          if (isDark) document.documentElement.classList.add('dark')
+          root.classList.toggle('dark', isDark)
+          root.setAttribute('data-theme', isDark ? 'dark' : 'light')
+          var pal = localStorage.getItem('autosense:palette')
+          if (pal === 'mono' || pal === 'ocean' || pal === 'sage' || pal === 'pastel') {
+            root.setAttribute('data-palette', pal)
+          } else {
+            root.setAttribute('data-palette', 'mono')
+          }
           var lang = localStorage.getItem('autosense:language')
-          if (lang === 'id' || lang === 'en') document.documentElement.lang = lang
+          if (lang === 'id' || lang === 'en') root.lang = lang
         } catch (e) {}
       })()
     </script>

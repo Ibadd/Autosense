@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import { EmptyState } from '@/components/layout/EmptyState'
+import { Segmented } from '@/components/corbel/CorbelPrimitives'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -332,39 +333,28 @@ export function ExpensesPage() {
         />
       ) : (
         <>
-          <div className="flex flex-col gap-3 rounded-xl border border-border/60 bg-card p-3.5 shadow-[0_1px_2px_0_rgb(0_0_0_/_0.04)] sm:p-4">
+          <div className="cb-pane flex flex-col gap-3 p-4">
             {/* Source segmented control */}
-            <div
-              role="group"
-              aria-label={t.expenses.sourceFilterLabel}
-              className="grid w-full grid-cols-3 gap-1 rounded-xl bg-muted/75 p-1 ring-1 ring-border/50 sm:inline-flex sm:w-auto sm:self-start"
-            >
-              {(
-                [
-                  { id: 'all', label: t.expenses.sourceAll, icon: null },
-                  { id: 'workshop', label: t.expenses.sourceWorkshop, icon: Wrench },
-                  { id: 'self_purchased', label: t.expenses.sourceSelfPurchased, icon: Package },
-                ] as const
-              ).map(({ id, label, icon: Icon }) => {
-                const active = sourceFilter === id
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setSourceFilter(id)}
-                    className={`inline-flex min-h-[36px] min-w-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 sm:px-3.5 ${
-                      active
-                        ? 'bg-card text-foreground shadow-xs ring-1 ring-border/50'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {Icon ? <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
-                    <span className="truncate">{label}</span>
-                  </button>
-                )
-              })}
-            </div>
+            <Segmented
+              label={t.expenses.sourceFilterLabel}
+              layoutGroupId="expenses-source-seg"
+              className="w-full sm:w-auto sm:self-start"
+              value={sourceFilter}
+              onChange={setSourceFilter}
+              items={[
+                { id: 'all', label: t.expenses.sourceAll },
+                {
+                  id: 'workshop',
+                  label: t.expenses.sourceWorkshop,
+                  icon: <Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+                },
+                {
+                  id: 'self_purchased',
+                  label: t.expenses.sourceSelfPurchased,
+                  icon: <Package className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+                },
+              ]}
+            />
 
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <div className="relative min-w-0 flex-1 sm:min-w-52">

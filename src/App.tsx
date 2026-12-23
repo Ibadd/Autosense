@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { LazyMotion, MotionConfig, domMax } from 'motion/react'
 import { BrowserRouter } from 'react-router'
 import { AppRoutes } from '@/app/router'
 import { AuthProvider } from '@/features/auth/AuthContext'
@@ -19,19 +20,23 @@ const queryClient = new QueryClient({
 
 export function App() {
   return (
-    <ThemeProvider>
-      <LanguageProvider>
-        <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            <PwaProvider>
-              <BrowserRouter>
-                <AppRoutes />
-              </BrowserRouter>
-            </PwaProvider>
-          </AuthProvider>
-        </QueryClientProvider>
-      </LanguageProvider>
-    </ThemeProvider>
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={domMax}>
+        <ThemeProvider>
+          <LanguageProvider>
+            <QueryClientProvider client={queryClient}>
+              <AuthProvider>
+                <PwaProvider>
+                  <BrowserRouter>
+                    <AppRoutes />
+                  </BrowserRouter>
+                </PwaProvider>
+              </AuthProvider>
+            </QueryClientProvider>
+          </LanguageProvider>
+        </ThemeProvider>
+      </LazyMotion>
+    </MotionConfig>
   )
 }
 

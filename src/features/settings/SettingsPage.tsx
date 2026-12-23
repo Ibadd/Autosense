@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Languages, LogOut, Monitor, Moon, Palette, SlidersHorizontal, Sun, User } from 'lucide-react'
+import { Segmented } from '@/components/corbel/CorbelPrimitives'
+import { PalettePicker } from '@/components/corbel/PalettePicker'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -25,7 +27,7 @@ import { getErrorMessage } from '@/lib/errors'
 
 export function SettingsPage() {
   const { user, signOut, isConfigured } = useAuth()
-  const { theme, setTheme } = useTheme()
+  const { theme, setTheme, palette, setPalette } = useTheme()
   const { language, setLanguage, t } = useLanguage()
   const { data: profile, isLoading, error } = useUserProfile()
   const updateProfile = useUpdateUserProfile()
@@ -115,55 +117,60 @@ export function SettingsPage() {
             </div>
           </div>
         </CardHeader>
-        <CardContent className="grid gap-6 md:grid-cols-2">
+        <CardContent className="space-y-6">
           <div className="space-y-2.5">
-            <Label>{t.settings.themeLabel}</Label>
-            <div className="inline-flex flex-wrap gap-1 rounded-xl bg-muted/75 p-1 ring-1 ring-border/50">
-              {themeOptions.map(({ value, label, icon: Icon }) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setTheme(value)}
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
-                    theme === value
-                      ? 'bg-card text-foreground shadow-xs ring-1 ring-border/50'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  {label}
-                </button>
-              ))}
+            <div>
+              <Label id="cb-palette-label">{t.settings.paletteLabel}</Label>
+              <p className="mt-0.5 text-xs text-muted-foreground">{t.settings.paletteDesc}</p>
             </div>
+            <PalettePicker
+              value={palette}
+              onChange={setPalette}
+              labels={t.settings.palettes}
+              ariaLabelledBy="cb-palette-label"
+            />
           </div>
 
-          <div className="space-y-2.5">
-            <Label>{t.settings.languageLabel}</Label>
-            <div className="inline-flex flex-wrap gap-1 rounded-xl bg-muted/75 p-1 ring-1 ring-border/50">
-              <button
-                type="button"
-                onClick={() => setLanguage('en')}
-                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
-                  language === 'en'
-                    ? 'bg-card text-foreground shadow-xs ring-1 ring-border/50'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.settings.languageEn}
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage('id')}
-                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
-                  language === 'id'
-                    ? 'bg-card text-foreground shadow-xs ring-1 ring-border/50'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.settings.languageId}
-              </button>
+          <div className="grid gap-6 border-t border-[var(--cb-line)] pt-5 md:grid-cols-2">
+            <div className="space-y-2.5">
+              <Label>{t.settings.themeLabel}</Label>
+              <div>
+                <Segmented
+                  label={t.settings.themeLabel}
+                  layoutGroupId="settings-theme-seg"
+                  value={theme}
+                  onChange={setTheme}
+                  items={themeOptions.map(({ value, label, icon: Icon }) => ({
+                    id: value,
+                    label,
+                    icon: <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+                  }))}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <Label>{t.settings.languageLabel}</Label>
+              <div>
+                <Segmented
+                  label={t.settings.languageLabel}
+                  layoutGroupId="settings-lang-seg"
+                  value={language}
+                  onChange={setLanguage}
+                  items={[
+                    {
+                      id: 'en',
+                      label: t.settings.languageEn,
+                      icon: <Languages className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+                    },
+                    {
+                      id: 'id',
+                      label: t.settings.languageId,
+                      icon: <Languages className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+                    },
+                  ]}
+                />
+              </div>
             </div>
           </div>
         </CardContent>

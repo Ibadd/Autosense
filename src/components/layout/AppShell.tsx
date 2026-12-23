@@ -1,5 +1,6 @@
 import { Suspense, useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
+import { m } from 'motion/react'
 import {
   Activity,
   Car,
@@ -33,9 +34,10 @@ import { cn } from '@/lib/utils'
 
 interface NavListProps {
   onNavigate?: () => void
+  layoutGroupId?: string
 }
 
-function NavList({ onNavigate }: NavListProps) {
+function NavList({ onNavigate, layoutGroupId }: NavListProps) {
   const { t } = useLanguage()
 
   const navItems = [
@@ -56,25 +58,37 @@ function NavList({ onNavigate }: NavListProps) {
           onClick={onNavigate}
           className={({ isActive }) =>
             cn(
-              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
+              'relative flex items-center gap-3 rounded-full px-3.5 py-2.5 text-[13.5px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
               isActive
-                ? 'bg-primary text-primary-foreground shadow-2xs'
-                : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                ? 'text-[var(--cb-on-pill)]'
+                : 'text-sidebar-foreground hover:bg-[var(--cb-well)] hover:text-foreground',
             )
           }
         >
-          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">{label}</span>
+          {({ isActive }) => (
+            <>
+              {isActive ? (
+                <m.span
+                  layoutId={layoutGroupId}
+                  aria-hidden="true"
+                  className="absolute inset-0 -z-[1] rounded-full bg-[var(--cb-pill)]"
+                  transition={{ type: 'spring', stiffness: 420, damping: 34, mass: 0.8 }}
+                />
+              ) : null}
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{label}</span>
+            </>
+          )}
         </NavLink>
       ))}
     </nav>
   )
 }
 
-function MobileBottomNav() {
+function MobileBottomDock() {
   const { t } = useLanguage()
 
-  const bottomItems = [
+  const dockItems = [
     { to: '/dashboard', label: t.nav.dashboard, icon: LayoutDashboard },
     { to: '/garage', label: t.nav.garage, icon: Car },
     { to: '/maintenance', label: t.nav.maintenance, icon: Wrench },
@@ -83,42 +97,27 @@ function MobileBottomNav() {
   ] as const
 
   return (
-    <nav
-      aria-label="Mobile navigation"
-      className="fixed right-0 bottom-0 left-0 z-30 border-t border-border/70 bg-card/90 backdrop-blur-md lg:hidden"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+    <div
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 lg:hidden"
+      style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
     >
-      <div className="mx-auto grid max-w-lg grid-cols-5 px-1 py-1">
-        {bottomItems.map(({ to, label, icon: Icon }) => (
+      <nav
+        aria-label="Mobile navigation"
+        className="cb-dock pointer-events-auto grid w-full max-w-[356px] grid-cols-5 items-center gap-0.5 rounded-full p-1.5"
+      >
+        {dockItems.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
-            className={({ isActive }) =>
-              cn(
-                'flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
-                isActive
-                  ? 'text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )
-            }
+            aria-label={label}
+            className="cb-dock-btn px-1 py-1 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
           >
-            {({ isActive }) => (
-              <>
-                <span
-                  className={cn(
-                    'flex h-6 w-10 items-center justify-center rounded-full transition-colors duration-150',
-                    isActive ? 'bg-primary text-primary-foreground' : 'bg-transparent',
-                  )}
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                </span>
-                <span className="max-w-full truncate leading-tight">{label}</span>
-              </>
-            )}
+            <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+            <span className="mt-0.5 max-w-full truncate leading-none">{label}</span>
           </NavLink>
         ))}
-      </div>
-    </nav>
+      </nav>
+    </div>
   )
 }
 
@@ -131,47 +130,58 @@ export function AppShell() {
   const { canInstall, promptInstall } = usePwa()
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-background text-foreground lg:flex">
-      {/* Desktop sidebar */}
-      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-sidebar-border/80 lg:bg-sidebar">
-        <div className="flex h-16 items-center gap-2.5 px-5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-2xs">
-            <Gauge className="h-4 w-4" aria-hidden="true" />
+    <div className="relative min-h-screen overflow-x-clip bg-background text-foreground lg:flex">
+      {/* Subtle Corbel ambient mesh */}
+      <div className="cb-mesh" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+
+      {/* Desktop sidebar — AutoSense sidebar layout polished with Corbel surface */}
+      <aside className="relative z-10 hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:p-3">
+        <div className="cb-pane flex h-full flex-col overflow-hidden">
+          <div className="flex h-16 items-center gap-2.5 px-5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--cb-pill)] text-[var(--cb-on-pill)]">
+              <Gauge className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 flex flex-col">
+              <span className="truncate text-sm font-semibold tracking-tight">{env.appName}</span>
+              <span className="truncate text-[11px] text-muted-foreground">
+                {t.common.companion}
+              </span>
+            </div>
           </div>
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold tracking-tight">{env.appName}</span>
-            <span className="text-[11px] text-muted-foreground">{t.common.companion}</span>
+          <Separator className="bg-[var(--cb-line)]" />
+          <div className="flex-1 overflow-y-auto">
+            <NavList layoutGroupId="desktop-sidebar-pill" />
           </div>
-        </div>
-        <Separator />
-        <div className="flex-1 overflow-y-auto">
-          <NavList />
-        </div>
-        <Separator />
-        <div className="space-y-2 p-4">
-          {canInstall ? (
+          <Separator className="bg-[var(--cb-line)]" />
+          <div className="space-y-2 p-4">
+            {canInstall ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full justify-start"
+                onClick={() => void promptInstall()}
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.pwa.installBtn}
+              </Button>
+            ) : null}
+            <p className="truncate text-xs text-muted-foreground" title={user?.email ?? undefined}>
+              {user?.email ?? t.common.signedIn}
+            </p>
             <Button
-              variant="secondary"
+              variant="outline"
               size="sm"
               className="w-full justify-start"
-              onClick={() => void promptInstall()}
+              onClick={() => void signOut()}
             >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              {t.pwa.installBtn}
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              {t.common.signOut}
             </Button>
-          ) : null}
-          <p className="truncate text-xs text-muted-foreground" title={user?.email ?? undefined}>
-            {user?.email ?? t.common.signedIn}
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-full justify-start"
-            onClick={() => void signOut()}
-          >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            {t.common.signOut}
-          </Button>
+          </div>
         </div>
       </aside>
 
@@ -185,14 +195,14 @@ export function AppShell() {
         >
           <button
             type="button"
-            className="fixed inset-0 bg-foreground/30"
+            className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
             aria-label={t.common.closeNav}
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-sidebar-border bg-sidebar shadow-lg">
+          <div className="cb-float relative z-10 flex w-72 max-w-[85vw] flex-col rounded-r-[22px]">
             <div className="flex h-16 items-center justify-between px-5">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--cb-pill)] text-[var(--cb-on-pill)]">
                   <Gauge className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <span className="text-sm font-semibold tracking-tight">{env.appName}</span>
@@ -206,11 +216,11 @@ export function AppShell() {
                 <X className="h-4 w-4" />
               </Button>
             </div>
-            <Separator />
+            <Separator className="bg-[var(--cb-line)]" />
             <div className="flex-1 overflow-y-auto">
               <NavList onNavigate={() => setMobileMenuOpen(false)} />
             </div>
-            <Separator />
+            <Separator className="bg-[var(--cb-line)]" />
             <div className="space-y-2 p-4">
               {canInstall ? (
                 <Button
@@ -247,8 +257,8 @@ export function AppShell() {
       )}
 
       {/* Main content area */}
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-border/60 bg-card/85 px-3 backdrop-blur-md sm:h-16 sm:gap-3 sm:px-5 lg:px-8">
+      <div className="relative z-10 flex min-h-screen min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--cb-line)] bg-[var(--cb-glass-2)] px-3 backdrop-blur-md sm:h-16 sm:gap-3 sm:px-5 lg:px-8">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Button
               variant="ghost"
@@ -269,7 +279,7 @@ export function AppShell() {
             {vehicles.length > 0 ? (
               <Select
                 aria-label={t.common.activeVehicle}
-                className="h-8 w-28 text-xs sm:w-52 sm:text-sm"
+                className="h-8 w-28 rounded-full px-3 text-xs sm:w-52 sm:text-sm"
                 value={activeVehicle?.id ?? ''}
                 onChange={(event) => setActiveVehicleId(event.target.value || null)}
               >
@@ -290,7 +300,7 @@ export function AppShell() {
             <Button
               variant="outline"
               size="sm"
-              className="h-8 px-2 text-xs sm:px-2.5"
+              className="h-8 px-2.5 text-xs"
               aria-label={t.common.switchLanguage}
               title={t.common.switchLanguage}
               onClick={toggleLanguage}
@@ -320,13 +330,13 @@ export function AppShell() {
 
         <PwaStatusBanners />
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-24 sm:px-6 sm:pt-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-28 sm:px-6 sm:pt-6 lg:px-8 lg:py-8">
           <Suspense fallback={<PageLoader />}>
             <Outlet />
           </Suspense>
         </main>
 
-        <MobileBottomNav />
+        <MobileBottomDock />
       </div>
     </div>
   )
