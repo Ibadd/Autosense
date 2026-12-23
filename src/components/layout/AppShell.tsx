@@ -10,13 +10,12 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  Moon,
   Receipt,
   Settings,
-  Sun,
   Wrench,
   X,
 } from 'lucide-react'
+import { ThemeRevealToggle } from '@/components/corbel/ThemeRevealToggle'
 import { PageLoader } from '@/components/layout/PageLoader'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
@@ -154,7 +153,7 @@ export function AppShell() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const { user, signOut } = useAuth()
   const { vehicles, activeVehicle, setActiveVehicleId } = useActiveVehicle()
-  const { resolvedTheme, toggleTheme } = useTheme()
+  const { resolvedTheme, setTheme } = useTheme()
   const { language, toggleLanguage, t } = useLanguage()
   const { canInstall, promptInstall } = usePwa()
 
@@ -338,22 +337,12 @@ export function AppShell() {
               <span>{language === 'en' ? 'EN' : 'ID'}</span>
             </Button>
 
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-8 w-8"
-              aria-label={
-                resolvedTheme === 'dark' ? t.common.switchToLight : t.common.switchToDark
-              }
-              title={resolvedTheme === 'dark' ? t.common.switchToLight : t.common.switchToDark}
-              onClick={toggleTheme}
-            >
-              {resolvedTheme === 'dark' ? (
-                <Sun className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4" aria-hidden="true" />
-              )}
-            </Button>
+            <ThemeRevealToggle
+              theme={resolvedTheme}
+              onThemeChange={setTheme}
+              switchToLightLabel={t.common.switchToLight}
+              switchToDarkLabel={t.common.switchToDark}
+            />
           </div>
         </header>
 

@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/features/auth/useAuth'
 import { useLanguage } from '@/features/preferences/useLanguage'
+import { runCircularThemeTransition } from '@/features/preferences/themeTransition'
 import { useTheme, type ThemeMode } from '@/features/preferences/useTheme'
 import { ProactiveNotificationsCard } from '@/features/notifications/ProactiveNotificationsCard'
 import { PwaSettingsCard } from '@/features/pwa/PwaSettingsCard'
@@ -101,6 +102,13 @@ export function SettingsPage() {
     { value: 'system', label: t.settings.themeSystem, icon: Monitor },
   ]
 
+  const handleThemeChange = (nextTheme: ThemeMode, triggerEl?: HTMLButtonElement | null) => {
+    if (nextTheme === theme) return
+    runCircularThemeTransition(() => setTheme(nextTheme), {
+      originElement: triggerEl,
+    })
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader title={t.settings.title} description={t.settings.desc} />
@@ -140,7 +148,7 @@ export function SettingsPage() {
                   label={t.settings.themeLabel}
                   layoutGroupId="settings-theme-seg"
                   value={theme}
-                  onChange={setTheme}
+                  onChange={handleThemeChange}
                   items={themeOptions.map(({ value, label, icon: Icon }) => ({
                     id: value,
                     label,

@@ -85,7 +85,7 @@ export function Segmented<T extends string>({
 }: {
   items: readonly SegmentedItem<T>[]
   value: T
-  onChange: (value: T) => void
+  onChange: (value: T, triggerEl?: HTMLButtonElement | null) => void
   label: string
   small?: boolean
   tabs?: boolean
@@ -106,9 +106,10 @@ export function Segmented<T extends string>({
       (activeIndex + (event.key === 'ArrowRight' ? 1 : items.length - 1)) % items.length
     const nextItem = items[nextIndex]
     if (!nextItem) return
-    onChange(nextItem.id)
     const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>('button')
-    buttons[nextIndex]?.focus()
+    const targetButton = buttons[nextIndex] ?? null
+    onChange(nextItem.id, targetButton)
+    targetButton?.focus()
   }
 
   return (
@@ -131,7 +132,7 @@ export function Segmented<T extends string>({
             aria-selected={tabs ? isActive : undefined}
             aria-pressed={tabs ? undefined : isActive}
             tabIndex={tabs && !isActive ? -1 : 0}
-            onClick={() => onChange(item.id)}
+            onClick={(event) => onChange(item.id, event.currentTarget)}
             className={cn(
               'relative z-[1] inline-flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
               small ? 'h-7 px-2.5 text-xs' : 'h-8 px-3.5 text-[12.5px]',

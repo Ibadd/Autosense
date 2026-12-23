@@ -41,6 +41,16 @@ function getSystemTheme(): ResolvedTheme {
   return 'light'
 }
 
+function applyThemeToDocument(resolved: ResolvedTheme) {
+  if (typeof document === 'undefined') return
+  const root = document.documentElement
+  root.classList.add('cb')
+  root.classList.toggle('dark', resolved === 'dark')
+  root.classList.toggle('light', resolved === 'light')
+  root.setAttribute('data-theme', resolved)
+  root.style.colorScheme = resolved
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(readStoredTheme)
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(getSystemTheme)
@@ -49,10 +59,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const resolvedTheme: ResolvedTheme = theme === 'system' ? systemTheme : theme
 
   useEffect(() => {
-    const root = document.documentElement
-    root.classList.add('cb')
-    root.classList.toggle('dark', resolvedTheme === 'dark')
-    root.setAttribute('data-theme', resolvedTheme)
+    applyThemeToDocument(resolvedTheme)
   }, [resolvedTheme])
 
   useEffect(() => {
@@ -72,6 +79,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setTheme = useCallback((nextTheme: ThemeMode) => {
+    const nextResolved: ResolvedTheme = nextTheme === 'system' ? getSystemTheme() : nextTheme
+    applyThemeToDocument(nextResolved)
     setThemeState(nextTheme)
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme)

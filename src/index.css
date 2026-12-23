@@ -447,6 +447,13 @@
   }
 }
 
+/* Circular theme reveal replaces the browser's default View Transition cross-fade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 /* =========================================================================
    Corbel Surface, Tile, Chart & Ambient Mesh Classes
    ========================================================================= */
