@@ -20,7 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import { EmptyState } from '@/components/layout/EmptyState'
-import { Segmented } from '@/components/corbel/CorbelPrimitives'
+import { Land, Segmented } from '@/components/corbel/CorbelPrimitives'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -226,16 +226,18 @@ export function MaintenancePage() {
     return (
       <div>
         <PageHeader title={t.maintenance.title} description={t.maintenance.desc} />
-        <EmptyState
-          icon={<Car className="h-6 w-6" aria-hidden="true" />}
-          title={t.maintenance.selectVehicleFirst}
-          description={t.maintenance.selectVehicleDesc}
-          action={
-            <Link to="/garage">
-              <Button>{t.common.openGarage}</Button>
-            </Link>
-          }
-        />
+        <Land i={0} as="div">
+          <EmptyState
+            icon={<Car className="h-6 w-6" aria-hidden="true" />}
+            title={t.maintenance.selectVehicleFirst}
+            description={t.maintenance.selectVehicleDesc}
+            action={
+              <Link to="/garage">
+                <Button>{t.common.openGarage}</Button>
+              </Link>
+            }
+          />
+        </Land>
       </div>
     )
   }
@@ -410,21 +412,23 @@ export function MaintenancePage() {
         </Alert>
       ) : null}
 
-      <Segmented
-        tabs
-        label={t.maintenance.title}
-        layoutGroupId="maintenance-tab-seg"
-        value={tab}
-        onChange={setTab}
-        items={[
-          { id: 'schedules', label: t.maintenance.schedulesTab, count: schedules.length },
-          { id: 'history', label: t.maintenance.historyTab, count: records.length },
-        ]}
-      />
+      <Land i={0} as="div">
+        <Segmented
+          tabs
+          label={t.maintenance.title}
+          layoutGroupId="maintenance-tab-seg"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { id: 'schedules', label: t.maintenance.schedulesTab, count: schedules.length },
+            { id: 'history', label: t.maintenance.historyTab, count: records.length },
+          ]}
+        />
+      </Land>
 
       {tab === 'schedules' ? (
         <div className="space-y-4">
-          <div className="space-y-3">
+          <Land i={1} as="div" className="space-y-3">
             <div className="flex flex-wrap gap-2">
               {(
                 [
@@ -482,7 +486,7 @@ export function MaintenancePage() {
                 ) : null}
               </div>
             ) : null}
-          </div>
+          </Land>
 
           {schedulesLoading ? (
             <div className="grid gap-4 md:grid-cols-2">
@@ -491,37 +495,39 @@ export function MaintenancePage() {
               ))}
             </div>
           ) : schedules.length === 0 ? (
-            <EmptyState
-              icon={<Wrench className="h-6 w-6" aria-hidden="true" />}
-              title={t.maintenance.noSchedulesTitle}
-              description={t.maintenance.noSchedulesDesc}
-              action={
-                <Button onClick={openNewSchedule}>
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  {t.maintenance.addFirstSchedule}
-                </Button>
-              }
-            />
-          ) : filteredSchedules.length === 0 ? (
-            <Card>
-              <CardContent className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground">
-                <span>{t.maintenance.noSchedulesMatch}</span>
-                {hasScheduleFilters ? (
-                  <Button variant="outline" size="sm" onClick={resetScheduleFilters}>
-                    {t.common.clearFilters}
+            <Land i={2} as="div">
+              <EmptyState
+                icon={<Wrench className="h-6 w-6" aria-hidden="true" />}
+                title={t.maintenance.noSchedulesTitle}
+                description={t.maintenance.noSchedulesDesc}
+                action={
+                  <Button onClick={openNewSchedule}>
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    {t.maintenance.addFirstSchedule}
                   </Button>
-                ) : null}
-              </CardContent>
-            </Card>
+                }
+              />
+            </Land>
+          ) : filteredSchedules.length === 0 ? (
+            <Land i={2} as="div">
+              <Card>
+                <CardContent className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground">
+                  <span>{t.maintenance.noSchedulesMatch}</span>
+                  {hasScheduleFilters ? (
+                    <Button variant="outline" size="sm" onClick={resetScheduleFilters}>
+                      {t.common.clearFilters}
+                    </Button>
+                  ) : null}
+                </CardContent>
+              </Card>
+            </Land>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
-              {filteredSchedules.map((item) => {
+              {filteredSchedules.map((item, index) => {
                 const { schedule, mileage, time, missingDataReasons } = item
                 return (
-                  <Card
-                    key={schedule.id}
-                    className="flex flex-col justify-between hover:border-border"
-                  >
+                  <Land key={schedule.id} i={2 + index} as="div" className="h-full">
+                    <Card className="flex h-full flex-col justify-between hover:border-border">
                     <CardHeader className="pb-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -657,7 +663,8 @@ export function MaintenancePage() {
                         </div>
                       </div>
                     </CardContent>
-                  </Card>
+                    </Card>
+                  </Land>
                 )
               })}
             </div>
@@ -665,7 +672,7 @@ export function MaintenancePage() {
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="space-y-3 rounded-lg border border-border bg-card p-3">
+          <Land i={1} as="div" className="space-y-3 rounded-lg border border-border bg-card p-3">
             <div className="flex flex-col gap-2 sm:flex-row">
               <div className="relative flex-1">
                 <Search
@@ -757,35 +764,40 @@ export function MaintenancePage() {
                 </Button>
               </div>
             ) : null}
-          </div>
+          </Land>
 
           {recordsLoading ? (
             <Card className="h-48 animate-pulse bg-muted/40" />
           ) : records.length === 0 ? (
-            <EmptyState
-              icon={<FileText className="h-6 w-6" aria-hidden="true" />}
-              title={t.maintenance.noRecordsTitle}
-              description={t.maintenance.noRecordsDesc}
-              action={
-                <Button onClick={openNewRecord}>
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  {t.maintenance.logFirstService}
-                </Button>
-              }
-            />
-          ) : filteredRecords.length === 0 ? (
-            <Card>
-              <CardContent className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground">
-                <span>{t.maintenance.noRecordsMatch}</span>
-                {hasRecordFilters ? (
-                  <Button variant="outline" size="sm" onClick={resetRecordFilters}>
-                    {t.common.clearFilters}
+            <Land i={2} as="div">
+              <EmptyState
+                icon={<FileText className="h-6 w-6" aria-hidden="true" />}
+                title={t.maintenance.noRecordsTitle}
+                description={t.maintenance.noRecordsDesc}
+                action={
+                  <Button onClick={openNewRecord}>
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    {t.maintenance.logFirstService}
                   </Button>
-                ) : null}
-              </CardContent>
-            </Card>
+                }
+              />
+            </Land>
+          ) : filteredRecords.length === 0 ? (
+            <Land i={2} as="div">
+              <Card>
+                <CardContent className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground">
+                  <span>{t.maintenance.noRecordsMatch}</span>
+                  {hasRecordFilters ? (
+                    <Button variant="outline" size="sm" onClick={resetRecordFilters}>
+                      {t.common.clearFilters}
+                    </Button>
+                  ) : null}
+                </CardContent>
+              </Card>
+            </Land>
           ) : (
-            <Card>
+            <Land i={2} as="div">
+              <Card>
               <CardContent className="pt-5">
                 {/* Mobile cards */}
                 <div className="divide-y divide-border/60 md:hidden">
@@ -989,7 +1001,8 @@ export function MaintenancePage() {
                   </table>
                 </div>
               </CardContent>
-            </Card>
+              </Card>
+            </Land>
           )}
         </div>
       )}

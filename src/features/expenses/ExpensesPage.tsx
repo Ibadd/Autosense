@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import { EmptyState } from '@/components/layout/EmptyState'
-import { Segmented } from '@/components/corbel/CorbelPrimitives'
+import { Land, Segmented } from '@/components/corbel/CorbelPrimitives'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -224,16 +224,18 @@ export function ExpensesPage() {
     return (
       <div>
         <PageHeader title={t.expenses.title} description={t.expenses.desc} />
-        <EmptyState
-          icon={<Car className="h-6 w-6" aria-hidden="true" />}
-          title={t.expenses.selectVehicleFirst}
-          description={t.expenses.selectVehicleDesc}
-          action={
-            <Link to="/garage">
-              <Button>{t.common.openGarage}</Button>
-            </Link>
-          }
-        />
+        <Land i={0} as="div">
+          <EmptyState
+            icon={<Car className="h-6 w-6" aria-hidden="true" />}
+            title={t.expenses.selectVehicleFirst}
+            description={t.expenses.selectVehicleDesc}
+            action={
+              <Link to="/garage">
+                <Button>{t.common.openGarage}</Button>
+              </Link>
+            }
+          />
+        </Land>
       </div>
     )
   }
@@ -315,25 +317,27 @@ export function ExpensesPage() {
           </div>
         </div>
       ) : !hasAnyRecordedExpenses ? (
-        <EmptyState
-          icon={<Receipt className="h-6 w-6" aria-hidden="true" />}
-          title={t.expenses.emptyTitle}
-          description={t.expenses.emptyDesc}
-          action={
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={handleOpenAddPart}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {t.expenses.addPartBtn.replace(/^\+\s*/, '')}
-              </Button>
-              <Link to="/maintenance">
-                <Button variant="outline">{t.expenses.goToMaintenance}</Button>
-              </Link>
-            </div>
-          }
-        />
+        <Land i={0} as="div">
+          <EmptyState
+            icon={<Receipt className="h-6 w-6" aria-hidden="true" />}
+            title={t.expenses.emptyTitle}
+            description={t.expenses.emptyDesc}
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button onClick={handleOpenAddPart}>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  {t.expenses.addPartBtn.replace(/^\+\s*/, '')}
+                </Button>
+                <Link to="/maintenance">
+                  <Button variant="outline">{t.expenses.goToMaintenance}</Button>
+                </Link>
+              </div>
+            }
+          />
+        </Land>
       ) : (
         <>
-          <div className="cb-pane flex flex-col gap-3 p-4">
+          <Land i={0} as="div" className="cb-pane flex flex-col gap-3 p-4">
             {/* Source segmented control */}
             <Segmented
               label={t.expenses.sourceFilterLabel}
@@ -425,19 +429,21 @@ export function ExpensesPage() {
                 </Button>
               ) : null}
             </div>
-          </div>
+          </Land>
 
           {!summary ? (
-            <EmptyState
-              icon={<Receipt className="h-6 w-6" aria-hidden="true" />}
-              title={t.expenses.noMatchingTitle}
-              description={t.expenses.noMatchingDesc}
-              action={
-                <Button variant="outline" onClick={resetFilters}>
-                  {t.common.clearFilters}
-                </Button>
-              }
-            />
+            <Land i={1} as="div">
+              <EmptyState
+                icon={<Receipt className="h-6 w-6" aria-hidden="true" />}
+                title={t.expenses.noMatchingTitle}
+                description={t.expenses.noMatchingDesc}
+                action={
+                  <Button variant="outline" onClick={resetFilters}>
+                    {t.common.clearFilters}
+                  </Button>
+                }
+              />
+            </Land>
           ) : (
             <>
               {report.currencies.length > 1 ? (
@@ -462,112 +468,125 @@ export function ExpensesPage() {
                 aria-label="Vehicle expense summary"
                 className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
               >
-                <Card className="hover:border-border">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                      {t.expenses.totalExpenses}
-                    </CardTitle>
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
-                      <Receipt className="h-4 w-4" aria-hidden="true" />
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="truncate text-2xl font-semibold tracking-tight tabular-nums">
-                      {formatCurrency(summary.totalAmount, summary.currencyCode, language)}
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                      {t.expenses.across} {summary.recordCount}{' '}
-                      {summary.recordCount === 1
-                        ? t.expenses.itemSingular
-                        : t.expenses.itemPlural}
-                    </p>
-                  </CardContent>
-                </Card>
+                <Land i={1} as="div" className="h-full">
+                  <Card className="h-full hover:border-border">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                        {t.expenses.totalExpenses}
+                      </CardTitle>
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
+                        <Receipt className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="truncate text-2xl font-semibold tracking-tight tabular-nums">
+                        {formatCurrency(summary.totalAmount, summary.currencyCode, language)}
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                        {t.expenses.across} {summary.recordCount}{' '}
+                        {summary.recordCount === 1
+                          ? t.expenses.itemSingular
+                          : t.expenses.itemPlural}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </Land>
 
-                <Card className="hover:border-border">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                      {t.expenses.workshopTotal}
-                    </CardTitle>
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
-                      <Wrench className="h-4 w-4" aria-hidden="true" />
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="truncate text-2xl font-semibold tracking-tight tabular-nums">
-                      {formatCurrency(summary.workshopTotal, summary.currencyCode, language)}
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                      {summary.workshopCount}{' '}
-                      {summary.workshopCount === 1
-                        ? t.expenses.serviceRecordSingular
-                        : t.expenses.serviceRecordPlural}{' '}
-                      · {summary.workshopSharePercent}% {t.expenses.ofTotal}
-                    </p>
-                  </CardContent>
-                </Card>
+                <Land i={2} as="div" className="h-full">
+                  <Card className="h-full hover:border-border">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                        {t.expenses.workshopTotal}
+                      </CardTitle>
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
+                        <Wrench className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="truncate text-2xl font-semibold tracking-tight tabular-nums">
+                        {formatCurrency(summary.workshopTotal, summary.currencyCode, language)}
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                        {summary.workshopCount}{' '}
+                        {summary.workshopCount === 1
+                          ? t.expenses.serviceRecordSingular
+                          : t.expenses.serviceRecordPlural}{' '}
+                        · {summary.workshopSharePercent}% {t.expenses.ofTotal}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </Land>
 
-                <Card className="hover:border-border">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                      {t.expenses.selfPurchasedTotal}
-                    </CardTitle>
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-status-ok text-status-ok-foreground">
-                      <Package className="h-4 w-4" aria-hidden="true" />
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="truncate text-2xl font-semibold tracking-tight tabular-nums">
-                      {formatCurrency(summary.selfPurchasedTotal, summary.currencyCode, language)}
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                      {summary.selfPurchasedCount}{' '}
-                      {summary.selfPurchasedCount === 1
-                        ? t.expenses.partSingular
-                        : t.expenses.partPlural}{' '}
-                      · {summary.selfPurchasedSharePercent}% {t.expenses.ofTotal}
-                    </p>
-                  </CardContent>
-                </Card>
+                <Land i={3} as="div" className="h-full">
+                  <Card className="h-full hover:border-border">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                        {t.expenses.selfPurchasedTotal}
+                      </CardTitle>
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-status-ok text-status-ok-foreground">
+                        <Package className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="truncate text-2xl font-semibold tracking-tight tabular-nums">
+                        {formatCurrency(summary.selfPurchasedTotal, summary.currencyCode, language)}
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                        {summary.selfPurchasedCount}{' '}
+                        {summary.selfPurchasedCount === 1
+                          ? t.expenses.partSingular
+                          : t.expenses.partPlural}{' '}
+                        · {summary.selfPurchasedSharePercent}% {t.expenses.ofTotal}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </Land>
 
-                <Card className="hover:border-border">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                      {t.expenses.topCategory}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="truncate text-2xl font-semibold tracking-tight">
-                      {summary.categoryBreakdown[0]
-                        ? formatCategoryLabel(
-                            summary.categoryBreakdown[0].category === 'Uncategorized'
-                              ? null
-                              : summary.categoryBreakdown[0].category,
-                          )
-                        : '—'}
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                      {summary.categoryBreakdown[0]
-                        ? `${formatCurrency(summary.categoryBreakdown[0].total, summary.currencyCode, language)} (${summary.categoryBreakdown[0].sharePercent}%)`
-                        : t.expenses.noCategoryData}
-                    </p>
-                  </CardContent>
-                </Card>
+                <Land i={4} as="div" className="h-full">
+                  <Card className="h-full hover:border-border">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                        {t.expenses.topCategory}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="truncate text-2xl font-semibold tracking-tight">
+                        {summary.categoryBreakdown[0]
+                          ? formatCategoryLabel(
+                              summary.categoryBreakdown[0].category === 'Uncategorized'
+                                ? null
+                                : summary.categoryBreakdown[0].category,
+                            )
+                          : '—'}
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                        {summary.categoryBreakdown[0]
+                          ? `${formatCurrency(summary.categoryBreakdown[0].total, summary.currencyCode, language)} (${summary.categoryBreakdown[0].sharePercent}%)`
+                          : t.expenses.noCategoryData}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </Land>
               </section>
 
               <div className="grid gap-6 lg:grid-cols-2">
-                <MonthlySpendChart
-                  monthlyTotals={summary.monthlyTotals}
-                  currencyCode={summary.currencyCode}
-                />
-                <CategorySpendChart
-                  categoryBreakdown={summary.categoryBreakdown}
-                  currencyCode={summary.currencyCode}
-                />
+                <Land i={5} as="div" className="min-w-0">
+                  <MonthlySpendChart
+                    monthlyTotals={summary.monthlyTotals}
+                    currencyCode={summary.currencyCode}
+                  />
+                </Land>
+                <Land i={6} as="div" className="min-w-0">
+                  <CategorySpendChart
+                    categoryBreakdown={summary.categoryBreakdown}
+                    currencyCode={summary.currencyCode}
+                  />
+                </Land>
               </div>
 
               <div className="grid gap-6 lg:grid-cols-3">
-                <Card className="min-w-0">
+                <Land i={7} as="div" className="min-w-0">
+                  <Card className="min-w-0">
                   <CardHeader>
                     <CardTitle>{t.expenses.monthlyTitle}</CardTitle>
                     <CardDescription>{t.expenses.monthlyDesc}</CardDescription>
@@ -603,9 +622,11 @@ export function ExpensesPage() {
                       </table>
                     </div>
                   </CardContent>
-                </Card>
+                  </Card>
+                </Land>
 
-                <Card className="min-w-0 lg:col-span-2">
+                <Land i={8} as="div" className="min-w-0 lg:col-span-2">
+                  <Card className="min-w-0">
                   <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <CardTitle>
@@ -856,7 +877,8 @@ export function ExpensesPage() {
                       </table>
                     </div>
                   </CardContent>
-                </Card>
+                  </Card>
+                </Land>
               </div>
             </>
           )}

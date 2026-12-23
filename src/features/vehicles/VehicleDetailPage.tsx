@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, Download, FileText, Pencil, Trash2 } from 'lucide-react'
+import { Land } from '@/components/corbel/CorbelPrimitives'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -206,72 +207,78 @@ export function VehicleDetailPage() {
         }
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t.garage.specsTitle}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid gap-3.5 text-sm sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
-              <dt className="text-xs text-muted-foreground">{t.garage.make}</dt>
-              <dd className="mt-0.5 font-medium">{vehicle.make}</dd>
-            </div>
-            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
-              <dt className="text-xs text-muted-foreground">{t.garage.model}</dt>
-              <dd className="mt-0.5 font-medium">{vehicle.model}</dd>
-            </div>
-            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
-              <dt className="text-xs text-muted-foreground">{t.garage.modelYear}</dt>
-              <dd className="mt-0.5 font-medium tabular-nums">{vehicle.modelYear ?? '—'}</dd>
-            </div>
-            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
-              <dt className="text-xs text-muted-foreground">{t.garage.variant}</dt>
-              <dd className="mt-0.5 font-medium">{vehicle.variant ?? '—'}</dd>
-            </div>
-            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
-              <dt className="text-xs text-muted-foreground">{t.garage.engine}</dt>
-              <dd className="mt-0.5 font-medium">{vehicle.engine ?? '—'}</dd>
-            </div>
-            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
-              <dt className="text-xs text-muted-foreground">{t.garage.transmission}</dt>
-              <dd className="mt-0.5 font-medium">{vehicle.transmission ?? '—'}</dd>
-            </div>
-            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
-              <dt className="text-xs text-muted-foreground">{t.garage.fuelType}</dt>
-              <dd className="mt-0.5 font-medium">{vehicle.fuelType ?? '—'}</dd>
-            </div>
-            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
-              <dt className="text-xs text-muted-foreground">{t.garage.licensePlate}</dt>
-              <dd className="mt-0.5 font-medium tabular-nums">{vehicle.licensePlate ?? '—'}</dd>
-            </div>
-            <div className="rounded-lg bg-muted/35 px-3 py-2.5">
-              <dt className="text-xs text-muted-foreground">{t.garage.added}</dt>
-              <dd className="mt-0.5 font-medium tabular-nums">
-                {formatDate(vehicle.createdAt, language)}
-              </dd>
-            </div>
-          </dl>
-        </CardContent>
-      </Card>
+      <Land i={0} as="div">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t.garage.specsTitle}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl className="grid gap-3.5 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg bg-muted/35 px-3 py-2.5">
+                <dt className="text-xs text-muted-foreground">{t.garage.make}</dt>
+                <dd className="mt-0.5 font-medium">{vehicle.make}</dd>
+              </div>
+              <div className="rounded-lg bg-muted/35 px-3 py-2.5">
+                <dt className="text-xs text-muted-foreground">{t.garage.model}</dt>
+                <dd className="mt-0.5 font-medium">{vehicle.model}</dd>
+              </div>
+              <div className="rounded-lg bg-muted/35 px-3 py-2.5">
+                <dt className="text-xs text-muted-foreground">{t.garage.modelYear}</dt>
+                <dd className="mt-0.5 font-medium tabular-nums">{vehicle.modelYear ?? '—'}</dd>
+              </div>
+              <div className="rounded-lg bg-muted/35 px-3 py-2.5">
+                <dt className="text-xs text-muted-foreground">{t.garage.variant}</dt>
+                <dd className="mt-0.5 font-medium">{vehicle.variant ?? '—'}</dd>
+              </div>
+              <div className="rounded-lg bg-muted/35 px-3 py-2.5">
+                <dt className="text-xs text-muted-foreground">{t.garage.engine}</dt>
+                <dd className="mt-0.5 font-medium">{vehicle.engine ?? '—'}</dd>
+              </div>
+              <div className="rounded-lg bg-muted/35 px-3 py-2.5">
+                <dt className="text-xs text-muted-foreground">{t.garage.transmission}</dt>
+                <dd className="mt-0.5 font-medium">{vehicle.transmission ?? '—'}</dd>
+              </div>
+              <div className="rounded-lg bg-muted/35 px-3 py-2.5">
+                <dt className="text-xs text-muted-foreground">{t.garage.fuelType}</dt>
+                <dd className="mt-0.5 font-medium">{vehicle.fuelType ?? '—'}</dd>
+              </div>
+              <div className="rounded-lg bg-muted/35 px-3 py-2.5">
+                <dt className="text-xs text-muted-foreground">{t.garage.licensePlate}</dt>
+                <dd className="mt-0.5 font-medium tabular-nums">{vehicle.licensePlate ?? '—'}</dd>
+              </div>
+              <div className="rounded-lg bg-muted/35 px-3 py-2.5">
+                <dt className="text-xs text-muted-foreground">{t.garage.added}</dt>
+                <dd className="mt-0.5 font-medium tabular-nums">
+                  {formatDate(vehicle.createdAt, language)}
+                </dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
+      </Land>
 
-      <OdometerHistoryCard vehicleId={vehicle.id} />
+      <Land i={1} as="div">
+        <OdometerHistoryCard vehicleId={vehicle.id} />
+      </Land>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t.phase6.dossierTitle}</CardTitle>
-          <CardDescription>{t.phase6.dossierDesc}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={handleExportHtmlDossier}>
-            <FileText className="h-4 w-4" aria-hidden="true" />
-            {t.phase6.exportHtmlBtn}
-          </Button>
-          <Button variant="outline" onClick={handleExportJsonBackup}>
-            <Download className="h-4 w-4" aria-hidden="true" />
-            {t.phase6.exportJsonBtn}
-          </Button>
-        </CardContent>
-      </Card>
+      <Land i={2} as="div">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t.phase6.dossierTitle}</CardTitle>
+            <CardDescription>{t.phase6.dossierDesc}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={handleExportHtmlDossier}>
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              {t.phase6.exportHtmlBtn}
+            </Button>
+            <Button variant="outline" onClick={handleExportJsonBackup}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {t.phase6.exportJsonBtn}
+            </Button>
+          </CardContent>
+        </Card>
+      </Land>
 
       <VehicleFormDialog
         open={editOpen}

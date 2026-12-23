@@ -167,6 +167,58 @@ export function Segmented<T extends string>({
   )
 }
 
+/** Letters ride up out of a per-word mask (Corbel RiseTitle). */
+export function RiseTitle({
+  text,
+  className,
+}: {
+  text: string
+  className?: string
+}) {
+  const reduce = useReducedMotion()
+  const baseClassName = cn(
+    'text-2xl font-semibold leading-tight tracking-[-0.025em] text-foreground sm:text-[28px]',
+    className,
+  )
+
+  if (reduce) {
+    return (
+      <h1 aria-label={text} className={baseClassName}>
+        {text}
+      </h1>
+    )
+  }
+
+  const words = text.split(' ')
+  let charIndex = 0
+
+  return (
+    <h1 aria-label={text} className={baseClassName}>
+      {words.map((word, wi) => (
+        <span key={`${text}-${wi}`} aria-hidden="true">
+          <span className="inline-block overflow-hidden pb-[0.08em] align-top -mb-[0.08em]">
+            {[...word].map((ch, ci) => {
+              const delay = Math.min(charIndex++, 24) * 0.02
+              return (
+                <m.span
+                  key={`${wi}-${ci}`}
+                  className="inline-block"
+                  initial={{ y: '110%' }}
+                  animate={{ y: 0 }}
+                  transition={{ duration: 0.8, ease: CORBEL_EXPO, delay }}
+                >
+                  {ch}
+                </m.span>
+              )
+            })}
+          </span>
+          {wi < words.length - 1 ? ' ' : null}
+        </span>
+      ))}
+    </h1>
+  )
+}
+
 /** Staggered entrance card wrapper in reading order. */
 export function Land({
   i = 0,
@@ -181,14 +233,20 @@ export function Land({
   as?: 'section' | 'div'
   label?: string
 }) {
+  const reduce = useReducedMotion()
   const Comp = as === 'section' ? m.section : m.div
+  const clampedIndex = Math.min(Math.max(0, i), 8)
   return (
     <Comp
       aria-label={label}
       className={className}
-      initial={{ opacity: 0, y: 18, scale: 0.99 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.55, ease: CORBEL_EXPO, delay: Math.min(0.28, 0.04 + i * 0.05) }}
+      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.985 }}
+      animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+      transition={{
+        duration: reduce ? 0.2 : 0.75,
+        ease: CORBEL_EXPO,
+        delay: reduce ? 0 : 0.04 + clampedIndex * 0.055,
+      }}
     >
       {children}
     </Comp>

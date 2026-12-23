@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Car, Check, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Land } from '@/components/corbel/CorbelPrimitives'
 import { EmptyState } from '@/components/layout/EmptyState'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert } from '@/components/ui/alert'
@@ -92,28 +93,28 @@ export function GaragePage() {
           ))}
         </div>
       ) : vehicles.length === 0 ? (
-        <EmptyState
-          icon={<Car className="h-6 w-6" aria-hidden="true" />}
-          title={t.garage.emptyTitle}
-          description={t.garage.emptyDesc}
-          action={
-            <Button onClick={openAdd}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t.garage.addFirstVehicle}
-            </Button>
-          }
-        />
+        <Land i={0} as="div">
+          <EmptyState
+            icon={<Car className="h-6 w-6" aria-hidden="true" />}
+            title={t.garage.emptyTitle}
+            description={t.garage.emptyDesc}
+            action={
+              <Button onClick={openAdd}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t.garage.addFirstVehicle}
+              </Button>
+            }
+          />
+        </Land>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {vehicles.map((vehicle) => {
+          {vehicles.map((vehicle, index) => {
             const isActive = vehicle.id === activeVehicleId
             const subtitle = formatVehicleSubtitle(vehicle)
 
             return (
-              <Card
-                key={vehicle.id}
-                className="flex flex-col justify-between hover:border-border"
-              >
+              <Land key={vehicle.id} i={index} as="div" className="h-full">
+                <Card className="flex h-full flex-col justify-between hover:border-border">
                 <CardHeader>
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -194,7 +195,8 @@ export function GaragePage() {
                     </Button>
                   </div>
                 </CardFooter>
-              </Card>
+                </Card>
+              </Land>
             )
           })}
         </div>

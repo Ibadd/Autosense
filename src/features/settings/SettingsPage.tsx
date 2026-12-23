@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Languages, LogOut, Monitor, Moon, Palette, SlidersHorizontal, Sun, User } from 'lucide-react'
-import { Segmented } from '@/components/corbel/CorbelPrimitives'
+import { Land, Segmented } from '@/components/corbel/CorbelPrimitives'
 import { PalettePicker } from '@/components/corbel/PalettePicker'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert } from '@/components/ui/alert'
@@ -105,7 +105,8 @@ export function SettingsPage() {
     <div className="space-y-6">
       <PageHeader title={t.settings.title} description={t.settings.desc} />
 
-      <Card>
+      <Land i={0} as="div">
+        <Card>
         <CardHeader>
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
@@ -174,10 +175,12 @@ export function SettingsPage() {
             </div>
           </div>
         </CardContent>
-      </Card>
+        </Card>
+      </Land>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card>
+        <Land i={1} as="div" className="h-full">
+          <Card className="h-full">
           <CardHeader>
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
@@ -209,9 +212,11 @@ export function SettingsPage() {
               </Button>
             </div>
           </CardContent>
-        </Card>
+          </Card>
+        </Land>
 
-        <Card>
+        <Land i={2} as="div" className="h-full">
+          <Card className="h-full">
           <CardHeader>
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/80 text-muted-foreground">
@@ -328,14 +333,21 @@ export function SettingsPage() {
               </Button>
             </form>
           </CardContent>
-        </Card>
+          </Card>
+        </Land>
       </div>
 
-      <ProactiveNotificationsCard />
+      <Land i={3} as="div">
+        <ProactiveNotificationsCard />
+      </Land>
 
-      <PlanUsageCard planTier={profile?.planTier ?? 'free'} />
+      <Land i={4} as="div">
+        <PlanUsageCard planTier={profile?.planTier ?? 'free'} />
+      </Land>
 
-      <PwaSettingsCard />
+      <Land i={5} as="div">
+        <PwaSettingsCard />
+      </Land>
     </div>
   )
 }

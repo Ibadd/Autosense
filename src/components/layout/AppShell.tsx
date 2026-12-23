@@ -1,6 +1,6 @@
-import { Suspense, useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
-import { m } from 'motion/react'
+import { cloneElement, isValidElement, Suspense, useState } from 'react'
+import { NavLink, useLocation, useOutlet } from 'react-router'
+import { AnimatePresence, m } from 'motion/react'
 import {
   Activity,
   Car,
@@ -118,6 +118,35 @@ function MobileBottomDock() {
         ))}
       </nav>
     </div>
+  )
+}
+
+function scrollPageToTop() {
+  if (typeof window === 'undefined' || typeof window.scrollTo !== 'function') return
+  try {
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  } catch {
+    // Ignore in environments without scrollTo support (e.g. jsdom)
+  }
+}
+
+function AnimatedOutlet() {
+  const location = useLocation()
+  const outlet = useOutlet()
+
+  return (
+    <AnimatePresence mode="wait" initial={false} onExitComplete={scrollPageToTop}>
+      <m.div
+        key={location.pathname}
+        initial={false}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -8, transition: { duration: 0.18 } }}
+      >
+        <Suspense fallback={<PageLoader />}>
+          {isValidElement(outlet) ? cloneElement(outlet) : outlet}
+        </Suspense>
+      </m.div>
+    </AnimatePresence>
   )
 }
 
@@ -331,9 +360,7 @@ export function AppShell() {
         <PwaStatusBanners />
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-28 sm:px-6 sm:pt-6 lg:px-8 lg:py-8">
-          <Suspense fallback={<PageLoader />}>
-            <Outlet />
-          </Suspense>
+          <AnimatedOutlet />
         </main>
 
         <MobileBottomDock />

@@ -17,6 +17,7 @@ import {
   Upload,
   Wrench,
 } from 'lucide-react'
+import { Land } from '@/components/corbel/CorbelPrimitives'
 import { EmptyState } from '@/components/layout/EmptyState'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Alert } from '@/components/ui/alert'
@@ -159,16 +160,18 @@ export function InsightsPage() {
     return (
       <div>
         <PageHeader title={t.insights.title} description={t.insights.desc} />
-        <EmptyState
-          icon={<Car className="h-6 w-6" aria-hidden="true" />}
-          title={t.insights.selectVehicleFirst}
-          description={t.insights.selectVehicleDesc}
-          action={
-            <Link to="/garage">
-              <Button>{t.common.openGarage}</Button>
-            </Link>
-          }
-        />
+        <Land i={0} as="div">
+          <EmptyState
+            icon={<Car className="h-6 w-6" aria-hidden="true" />}
+            title={t.insights.selectVehicleFirst}
+            description={t.insights.selectVehicleDesc}
+            action={
+              <Link to="/garage">
+                <Button>{t.common.openGarage}</Button>
+              </Link>
+            }
+          />
+        </Land>
       </div>
     )
   }
@@ -306,7 +309,7 @@ export function InsightsPage() {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
+      <Land i={0} as="div" className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
         <Button
           variant={tab === 'analytics' ? 'default' : 'ghost'}
           size="sm"
@@ -339,7 +342,7 @@ export function InsightsPage() {
           <Bell className="h-3.5 w-3.5" aria-hidden="true" />
           {t.insights.remindersTab} ({reminders.length})
         </Button>
-      </div>
+      </Land>
 
       {tab === 'analytics' ? (
         <div className="space-y-6">
@@ -347,90 +350,99 @@ export function InsightsPage() {
             aria-label="Advanced vehicle analytics"
             className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
           >
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  {t.insights.costPerKm}
-                </CardTitle>
-                <Receipt className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              </CardHeader>
-              <CardContent>
-                <div className="truncate text-2xl font-semibold tracking-tight">
-                  {primaryCostPerKm
-                    ? `${formatCurrency(primaryCostPerKm.costPerKm, primaryCostPerKm.currencyCode, language)}/km`
-                    : '—'}
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {primaryCostPerKm
-                    ? `${t.insights.costPerKmHint} ${formatOdometer(primaryCostPerKm.trackedDistanceKm, language)}`
-                    : t.insights.costPerKmMissing}
-                </p>
-              </CardContent>
-            </Card>
+            <Land i={1} as="div" className="h-full">
+              <Card className="h-full">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    {t.insights.costPerKm}
+                  </CardTitle>
+                  <Receipt className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                </CardHeader>
+                <CardContent>
+                  <div className="truncate text-2xl font-semibold tracking-tight">
+                    {primaryCostPerKm
+                      ? `${formatCurrency(primaryCostPerKm.costPerKm, primaryCostPerKm.currencyCode, language)}/km`
+                      : '—'}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {primaryCostPerKm
+                      ? `${t.insights.costPerKmHint} ${formatOdometer(primaryCostPerKm.trackedDistanceKm, language)}`
+                      : t.insights.costPerKmMissing}
+                  </p>
+                </CardContent>
+              </Card>
+            </Land>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  {t.insights.serviceCadence}
-                </CardTitle>
-                <Wrench className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-semibold tracking-tight">
-                  {insightsReport.averageDaysBetweenServices !== null
-                    ? `${insightsReport.averageDaysBetweenServices}d`
-                    : '—'}
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {insightsReport.averageDaysBetweenServices !== null
-                    ? t.insights.daysBetween
-                    : t.insights.cadenceMissing}
-                </p>
-              </CardContent>
-            </Card>
+            <Land i={2} as="div" className="h-full">
+              <Card className="h-full">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    {t.insights.serviceCadence}
+                  </CardTitle>
+                  <Wrench className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-semibold tracking-tight">
+                    {insightsReport.averageDaysBetweenServices !== null
+                      ? `${insightsReport.averageDaysBetweenServices}d`
+                      : '—'}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {insightsReport.averageDaysBetweenServices !== null
+                      ? t.insights.daysBetween
+                      : t.insights.cadenceMissing}
+                  </p>
+                </CardContent>
+              </Card>
+            </Land>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  {t.insights.receiptCoverage}
-                </CardTitle>
-                <CheckCircle2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-semibold tracking-tight">
-                  {insightsReport.receiptCoveragePercent !== null
-                    ? `${insightsReport.receiptCoveragePercent}%`
-                    : '—'}
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {insightsReport.totalRecords} {t.insights.recordsWithReceipts}
-                </p>
-              </CardContent>
-            </Card>
+            <Land i={3} as="div" className="h-full">
+              <Card className="h-full">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    {t.insights.receiptCoverage}
+                  </CardTitle>
+                  <CheckCircle2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-semibold tracking-tight">
+                    {insightsReport.receiptCoveragePercent !== null
+                      ? `${insightsReport.receiptCoveragePercent}%`
+                      : '—'}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {insightsReport.totalRecords} {t.insights.recordsWithReceipts}
+                  </p>
+                </CardContent>
+              </Card>
+            </Land>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  {t.insights.trackedSpan}
-                </CardTitle>
-                <Gauge className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-semibold tracking-tight">
-                  {insightsReport.trackedDistanceKm !== null
-                    ? formatOdometer(insightsReport.trackedDistanceKm, language)
-                    : '—'}
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {insightsReport.averageMonthlyKm !== null
-                    ? `${t.insights.estMonthly} ~${formatOdometer(insightsReport.averageMonthlyKm, language)}`
-                    : t.dashboard.logReadingHint}
-                </p>
-              </CardContent>
-            </Card>
+            <Land i={4} as="div" className="h-full">
+              <Card className="h-full">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    {t.insights.trackedSpan}
+                  </CardTitle>
+                  <Gauge className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-semibold tracking-tight">
+                    {insightsReport.trackedDistanceKm !== null
+                      ? formatOdometer(insightsReport.trackedDistanceKm, language)
+                      : '—'}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {insightsReport.averageMonthlyKm !== null
+                      ? `${t.insights.estMonthly} ~${formatOdometer(insightsReport.averageMonthlyKm, language)}`
+                      : t.dashboard.logReadingHint}
+                  </p>
+                </CardContent>
+              </Card>
+            </Land>
           </section>
 
-          <Card>
+          <Land i={5} as="div">
+            <Card>
             <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -542,10 +554,12 @@ export function InsightsPage() {
                 </div>
               )}
             </CardContent>
-          </Card>
+            </Card>
+          </Land>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
+            <Land i={6} as="div" className="min-w-0">
+              <Card>
               <CardHeader>
                 <CardTitle>{t.insights.patternsTitle}</CardTitle>
                 <CardDescription>{t.insights.patternsDesc}</CardDescription>
@@ -630,9 +644,11 @@ export function InsightsPage() {
                   )}
                 </div>
               </CardContent>
-            </Card>
+              </Card>
+            </Land>
 
-            <Card>
+            <Land i={7} as="div" className="min-w-0">
+              <Card>
               <CardHeader>
                 <CardTitle>{t.insights.workshopsTitle}</CardTitle>
                 <CardDescription>{t.insights.workshopsDesc}</CardDescription>
@@ -671,17 +687,20 @@ export function InsightsPage() {
                   </ul>
                 )}
               </CardContent>
-            </Card>
+              </Card>
+            </Land>
           </div>
         </div>
       ) : tab === 'obd' ? (
         <div className="space-y-6">
-          <LiveObdPanel
-            onSaveSession={async (input) => {
-              const created = await createObdSession.mutateAsync(input)
-              setSelectedSessionId(created.id)
-            }}
-          />
+          <Land i={1} as="div">
+            <LiveObdPanel
+              onSaveSession={async (input) => {
+                const created = await createObdSession.mutateAsync(input)
+                setSelectedSessionId(created.id)
+              }}
+            />
+          </Land>
 
           {obdError || deleteError ? (
             <Alert variant="destructive">
@@ -692,26 +711,29 @@ export function InsightsPage() {
           {obdLoading ? (
             <Card className="h-48 animate-pulse bg-muted/40" />
           ) : obdSessions.length === 0 ? (
-            <EmptyState
-              icon={<FileSpreadsheet className="h-6 w-6" aria-hidden="true" />}
-              title={t.insights.obdEmptyTitle}
-              description={t.insights.obdEmptyDesc}
-              action={
-                <div className="flex flex-wrap justify-center gap-2">
-                  <Button variant="outline" onClick={downloadSampleCsv}>
-                    <Download className="h-4 w-4" aria-hidden="true" />
-                    {t.insights.downloadSampleBtn}
-                  </Button>
-                  <Button onClick={() => setImportOpen(true)}>
-                    <Upload className="h-4 w-4" aria-hidden="true" />
-                    {t.insights.importCsvBtn}
-                  </Button>
-                </div>
-              }
-            />
+            <Land i={2} as="div">
+              <EmptyState
+                icon={<FileSpreadsheet className="h-6 w-6" aria-hidden="true" />}
+                title={t.insights.obdEmptyTitle}
+                description={t.insights.obdEmptyDesc}
+                action={
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button variant="outline" onClick={downloadSampleCsv}>
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                      {t.insights.downloadSampleBtn}
+                    </Button>
+                    <Button onClick={() => setImportOpen(true)}>
+                      <Upload className="h-4 w-4" aria-hidden="true" />
+                      {t.insights.importCsvBtn}
+                    </Button>
+                  </div>
+                }
+              />
+            </Land>
           ) : (
             <>
-              <Card>
+              <Land i={2} as="div">
+                <Card>
                 <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <CardTitle>{t.insights.sessionsListTitle}</CardTitle>
@@ -763,22 +785,29 @@ export function InsightsPage() {
                     <p className="mt-3 text-xs text-muted-foreground">{activeSession.notes}</p>
                   ) : null}
                 </CardContent>
-              </Card>
+                </Card>
+              </Land>
 
-              {activeSession ? <ObdChartsPanel session={activeSession} /> : null}
+              {activeSession ? (
+                <Land i={3} as="div">
+                  <ObdChartsPanel session={activeSession} />
+                </Land>
+              ) : null}
             </>
           )}
         </div>
       ) : tab === 'diagnostics' ? (
-        <DiagnosticsWorkbench
-          vehicle={activeVehicle}
-          latestReading={latestReading}
-          evaluatedSchedules={evaluation.items}
-          records={records}
-          obdSessions={obdSessions}
-        />
+        <Land i={1} as="div">
+          <DiagnosticsWorkbench
+            vehicle={activeVehicle}
+            latestReading={latestReading}
+            evaluatedSchedules={evaluation.items}
+            records={records}
+            obdSessions={obdSessions}
+          />
+        </Land>
       ) : (
-        <div className="space-y-4">
+        <Land i={1} as="div" className="space-y-4">
           <Card>
             <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -852,7 +881,7 @@ export function InsightsPage() {
               ) : null}
             </CardContent>
           </Card>
-        </div>
+        </Land>
       )}
 
       <ObdImportDialog
