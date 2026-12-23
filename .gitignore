@@ -30,6 +30,8 @@ Thumbs.db
 
 # Testing & Coverage
 coverage
+playwright-report/
+test-results/
 
 # Supabase local temp files
 supabase/.temp

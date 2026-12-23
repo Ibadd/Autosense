@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { Gauge, Languages, Moon, Sun } from 'lucide-react'
+import { Gauge, Languages } from 'lucide-react'
+import { ThemeRevealToggle } from '@/components/corbel/ThemeRevealToggle'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -16,7 +17,7 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ title, description, children }: AuthLayoutProps) {
   const { isConfigured } = useAuth()
-  const { resolvedTheme, toggleTheme } = useTheme()
+  const { resolvedTheme, setTheme } = useTheme()
   const { language, toggleLanguage, t } = useLanguage()
 
   return (
@@ -32,19 +33,12 @@ export function AuthLayout({ title, description, children }: AuthLayoutProps) {
           <Languages className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{language === 'en' ? 'EN' : 'ID'}</span>
         </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-8 w-8"
-          aria-label={resolvedTheme === 'dark' ? t.common.switchToLight : t.common.switchToDark}
-          onClick={toggleTheme}
-        >
-          {resolvedTheme === 'dark' ? (
-            <Sun className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <Moon className="h-4 w-4" aria-hidden="true" />
-          )}
-        </Button>
+        <ThemeRevealToggle
+          theme={resolvedTheme}
+          onThemeChange={setTheme}
+          switchToLightLabel={t.common.switchToLight}
+          switchToDarkLabel={t.common.switchToDark}
+        />
       </div>
 
       <div className="mb-6 flex items-center gap-2.5">
