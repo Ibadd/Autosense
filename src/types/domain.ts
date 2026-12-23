@@ -8,6 +8,8 @@ export type MaintenanceStatus =
 
 export type OdometerSource = 'manual' | 'service_record' | 'import'
 
+export type OfflineMutationStatus = 'pending' | 'syncing' | 'failed'
+
 export type PlanTier = 'free' | 'pro'
 
 export type AiFeatureName =
@@ -54,6 +56,8 @@ export interface OdometerReading {
   source: OdometerSource
   notes: string | null
   createdAt: string
+  pendingSyncStatus?: OfflineMutationStatus
+  offlineMutationId?: string
 }
 
 export interface MaintenanceSchedule {
@@ -92,6 +96,8 @@ export interface MaintenanceRecord {
   notes: string | null
   createdAt: string
   updatedAt: string
+  pendingSyncStatus?: OfflineMutationStatus
+  offlineMutationId?: string
 }
 
 export type ObdSensorKey =
@@ -246,4 +252,6 @@ export interface PartPurchase {
   linkedServiceRecordId: string | null
   createdAt: string
   updatedAt: string
+  pendingSyncStatus?: OfflineMutationStatus
+  offlineMutationId?: string
 }

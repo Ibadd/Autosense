@@ -219,21 +219,44 @@ async function fulfillJson(route: Route, body: unknown, status = 200, extraHeade
   })
 }
 
+export interface SupabaseMockController {
+  postCounts: {
+    odometer_readings: number
+    maintenance_records: number
+    part_purchases: number
+  }
+}
+
 /**
  * Intercepts all Supabase auth, REST, Edge Function, and Storage endpoints
  * so E2E tests remain 100% deterministic and offline from live Supabase.
  */
-export async function setupSupabaseMocks(page: Page) {
+export async function setupSupabaseMocks(page: Page): Promise<SupabaseMockController> {
   const session = buildMockSession()
+  const odometerReadings = MOCK_ODOMETER_READINGS.map((row) => ({ ...row }))
+  const maintenanceRecords = MOCK_RECORDS.map((row) => ({ ...row }))
+  const partPurchases = MOCK_PART_PURCHASES.map((row) => ({ ...row }))
+  const postCounts = {
+    odometer_readings: 0,
+    maintenance_records: 0,
+    part_purchases: 0,
+  }
+  let seq = 1
+
+  const nextUuid = (prefix: string) => {
+    const suffix = String(seq++).padStart(12, '0')
+    return `${prefix}-0000-4000-8000-${suffix}`
+  }
 
   await page.route('**/*.supabase.co/**', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
     const path = url.pathname
+    const method = request.method().toUpperCase()
     const accept = request.headers()['accept'] ?? ''
     const expectsObject = accept.includes('application/vnd.pgrst.object+json')
 
-    if (request.method() === 'OPTIONS') {
+    if (method === 'OPTIONS') {
       await route.fulfill({ status: 204 })
       return
     }
@@ -258,7 +281,25 @@ export async function setupSupabaseMocks(page: Page) {
       return
     }
     if (path.startsWith('/rest/v1/odometer_readings')) {
-      await fulfillJson(route, expectsObject ? MOCK_ODOMETER_READINGS[0] : MOCK_ODOMETER_READINGS)
+      if (method === 'POST') {
+        const body = (request.postDataJSON() ?? {}) as Record<string, unknown>
+        const created = {
+          id: nextUuid('55555555'),
+          owner_id: String(body.owner_id ?? MOCK_USER_ID),
+          vehicle_id: String(body.vehicle_id ?? MOCK_VEHICLE_ID),
+          maintenance_record_id: (body.maintenance_record_id as string | null) ?? null,
+          reading_date: String(body.reading_date ?? '2026-12-23'),
+          odometer_km: Number(body.odometer_km ?? 0),
+          source: String(body.source ?? 'manual'),
+          notes: (body.notes as string | null) ?? null,
+          created_at: new Date().toISOString(),
+        }
+        postCounts.odometer_readings += 1
+        odometerReadings.unshift(created)
+        await fulfillJson(route, expectsObject ? created : [created], 201)
+        return
+      }
+      await fulfillJson(route, expectsObject ? odometerReadings[0] : odometerReadings)
       return
     }
     if (path.startsWith('/rest/v1/maintenance_schedules')) {
@@ -266,11 +307,65 @@ export async function setupSupabaseMocks(page: Page) {
       return
     }
     if (path.startsWith('/rest/v1/maintenance_records')) {
-      await fulfillJson(route, expectsObject ? MOCK_RECORDS[0] : MOCK_RECORDS)
+      if (method === 'POST') {
+        const body = (request.postDataJSON() ?? {}) as Record<string, unknown>
+        const nowIso = new Date().toISOString()
+        const created = {
+          id: nextUuid('33333333'),
+          owner_id: String(body.owner_id ?? MOCK_USER_ID),
+          vehicle_id: String(body.vehicle_id ?? MOCK_VEHICLE_ID),
+          maintenance_schedule_id: (body.maintenance_schedule_id as string | null) ?? null,
+          service_date: String(body.service_date ?? '2026-12-23'),
+          odometer_km: body.odometer_km === null || body.odometer_km === undefined ? null : Number(body.odometer_km),
+          title: String(body.title ?? 'Service'),
+          category: (body.category as string | null) ?? null,
+          description: (body.description as string | null) ?? null,
+          workshop_name: (body.workshop_name as string | null) ?? null,
+          cost_amount: body.cost_amount === null || body.cost_amount === undefined ? null : Number(body.cost_amount),
+          currency_code: (body.currency_code as string | null) ?? null,
+          is_completed: body.is_completed !== false,
+          receipt_path: (body.receipt_path as string | null) ?? null,
+          notes: (body.notes as string | null) ?? null,
+          created_at: nowIso,
+          updated_at: nowIso,
+        }
+        postCounts.maintenance_records += 1
+        maintenanceRecords.unshift(created)
+        await fulfillJson(route, expectsObject ? created : [created], 201)
+        return
+      }
+      await fulfillJson(route, expectsObject ? maintenanceRecords[0] : maintenanceRecords)
       return
     }
     if (path.startsWith('/rest/v1/part_purchases')) {
-      await fulfillJson(route, expectsObject ? MOCK_PART_PURCHASES[0] : MOCK_PART_PURCHASES)
+      if (method === 'POST') {
+        const body = (request.postDataJSON() ?? {}) as Record<string, unknown>
+        const nowIso = new Date().toISOString()
+        const created = {
+          id: nextUuid('44444444'),
+          user_id: String(body.user_id ?? MOCK_USER_ID),
+          vehicle_id: String(body.vehicle_id ?? MOCK_VEHICLE_ID),
+          item_name: String(body.item_name ?? 'Spare Part'),
+          category: String(body.category ?? 'spare_part'),
+          purchase_date: String(body.purchase_date ?? '2026-12-23'),
+          quantity: Number(body.quantity ?? 1),
+          unit_price: Number(body.unit_price ?? 0),
+          total_cost: Number(body.total_cost ?? 0),
+          currency_code: String(body.currency_code ?? 'IDR'),
+          vendor_or_store: (body.vendor_or_store as string | null) ?? null,
+          brand_or_part_number: (body.brand_or_part_number as string | null) ?? null,
+          notes: (body.notes as string | null) ?? null,
+          receipt_url: (body.receipt_url as string | null) ?? null,
+          linked_service_record_id: (body.linked_service_record_id as string | null) ?? null,
+          created_at: nowIso,
+          updated_at: nowIso,
+        }
+        postCounts.part_purchases += 1
+        partPurchases.unshift(created)
+        await fulfillJson(route, expectsObject ? created : [created], 201)
+        return
+      }
+      await fulfillJson(route, expectsObject ? partPurchases[0] : partPurchases)
       return
     }
     if (path.startsWith('/rest/v1/user_profiles')) {
@@ -309,6 +404,8 @@ export async function setupSupabaseMocks(page: Page) {
     // Safe fallback for any other Supabase REST table
     await fulfillJson(route, expectsObject ? null : [])
   })
+
+  return { postCounts }
 }
 
 export async function signInWithMockAccount(page: Page) {

@@ -14,6 +14,7 @@ import {
   type OdometerFormValues,
 } from '@/features/odometer/validation'
 import { useLanguage } from '@/features/preferences/useLanguage'
+import { usePwa } from '@/features/pwa/usePwa'
 import { getErrorMessage } from '@/lib/errors'
 import { getTodayIsoDate } from '@/lib/format'
 import type { OdometerReading } from '@/types/domain'
@@ -42,6 +43,7 @@ function OdometerFormContent({
 }: Omit<OdometerFormDialogProps, 'open'>) {
   const isEditing = Boolean(editingReading)
   const { t } = useLanguage()
+  const { isOnline } = usePwa()
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const {
@@ -77,6 +79,12 @@ function OdometerFormContent({
 
   return (
     <>
+      {!isOnline && !isEditing ? (
+        <Alert variant="info" className="mb-4">
+          {t.pwa.offlineWriteNotice}
+        </Alert>
+      ) : null}
+
       {errorMessage ? (
         <Alert variant="destructive" className="mb-4">
           {errorMessage}

@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useLanguage } from '@/features/preferences/useLanguage'
+import { SyncQueueStatus } from '@/features/pwa/SyncQueueStatus'
 import { usePwa } from '@/features/pwa/usePwa'
 
 function formatKb(bytes: number): string {
@@ -83,6 +84,8 @@ export function PwaSettingsCard() {
 
       <CardContent className="space-y-4 text-sm">
         {notice ? <Alert variant="success">{notice}</Alert> : null}
+
+        <SyncQueueStatus variant="sidebar" />
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-border/60 bg-muted/25 p-3.5 text-xs">

@@ -55,6 +55,8 @@ import { StatusBadge } from '@/features/maintenance/StatusBadge'
 import { useOdometerReadings } from '@/features/odometer/hooks'
 import { getLatestOdometerReading } from '@/features/odometer/validation'
 import { useLanguage } from '@/features/preferences/useLanguage'
+import { PendingSyncBadge } from '@/features/pwa/PendingSyncBadge'
+import { usePwa } from '@/features/pwa/usePwa'
 import { useUserProfile } from '@/features/settings/hooks'
 import { useActiveVehicle } from '@/features/vehicles/useActiveVehicle'
 import {
@@ -81,6 +83,7 @@ export function MaintenancePage() {
   const { activeVehicle } = useActiveVehicle()
   const { data: profile } = useUserProfile()
   const { language, t } = useLanguage()
+  const { discardQueuedItem } = usePwa()
   const vehicleId = activeVehicle?.id ?? null
 
   const schedulesQuery = useMaintenanceSchedules(vehicleId)
@@ -296,7 +299,11 @@ export function MaintenancePage() {
     if (!deletingRecord) return
     setActionError(null)
     try {
-      await deleteRecord.mutateAsync(deletingRecord)
+      if (deletingRecord.offlineMutationId) {
+        await discardQueuedItem(deletingRecord.offlineMutationId)
+      } else {
+        await deleteRecord.mutateAsync(deletingRecord)
+      }
       setDeletingRecord(null)
     } catch (err) {
       setActionError(getErrorMessage(err, 'Unable to delete record.'))
@@ -830,6 +837,7 @@ export function MaintenancePage() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">
+                          <PendingSyncBadge status={record.pendingSyncStatus} />
                           {!record.isCompleted ? (
                             <Badge variant="outline">{t.maintenance.incomplete}</Badge>
                           ) : null}
@@ -867,18 +875,20 @@ export function MaintenancePage() {
                               {t.maintenance.receiptBtn}
                             </Button>
                           ) : null}
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`${t.common.edit} ${record.title}`}
-                            onClick={() => {
-                              setEditingRecord(record)
-                              setPresetSchedule(null)
-                              setRecordDialogOpen(true)
-                            }}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
+                          {!record.offlineMutationId ? (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`${t.common.edit} ${record.title}`}
+                              onClick={() => {
+                                setEditingRecord(record)
+                                setPresetSchedule(null)
+                                setRecordDialogOpen(true)
+                              }}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                          ) : null}
                           <Button
                             variant="ghost"
                             size="icon"
@@ -923,6 +933,7 @@ export function MaintenancePage() {
                             <td className="py-3 pr-4">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className="font-medium text-foreground">{record.title}</span>
+                                <PendingSyncBadge status={record.pendingSyncStatus} />
                                 {!record.isCompleted ? (
                                   <Badge variant="outline">{t.maintenance.incomplete}</Badge>
                                 ) : null}
@@ -972,18 +983,20 @@ export function MaintenancePage() {
                                     {t.maintenance.receiptBtn}
                                   </Button>
                                 ) : null}
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  aria-label={`${t.common.edit} ${record.title}`}
-                                  onClick={() => {
-                                    setEditingRecord(record)
-                                    setPresetSchedule(null)
-                                    setRecordDialogOpen(true)
-                                  }}
-                                >
-                                  <Pencil className="h-4 w-4" />
-                                </Button>
+                                {!record.offlineMutationId ? (
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`${t.common.edit} ${record.title}`}
+                                    onClick={() => {
+                                      setEditingRecord(record)
+                                      setPresetSchedule(null)
+                                      setRecordDialogOpen(true)
+                                    }}
+                                  >
+                                    <Pencil className="h-4 w-4" />
+                                  </Button>
+                                ) : null}
                                 <Button
                                   variant="ghost"
                                   size="icon"

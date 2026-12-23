@@ -42,6 +42,8 @@ import {
 import { PartPurchaseFormDialog } from '@/features/part-purchases/PartPurchaseFormDialog'
 import type { PartPurchaseFormValues } from '@/features/part-purchases/schemas'
 import { useLanguage } from '@/features/preferences/useLanguage'
+import { PendingSyncBadge } from '@/features/pwa/PendingSyncBadge'
+import { usePwa } from '@/features/pwa/usePwa'
 import { useUserProfile } from '@/features/settings/hooks'
 import { useActiveVehicle } from '@/features/vehicles/useActiveVehicle'
 import { filterUnifiedExpenses, type ExpensePeriodPreset } from '@/lib/analytics'
@@ -59,6 +61,7 @@ export function ExpensesPage() {
   const { activeVehicle } = useActiveVehicle()
   const { data: profile } = useUserProfile()
   const { language, t } = useLanguage()
+  const { discardQueuedItem } = usePwa()
   const vehicleId = activeVehicle?.id ?? null
 
   const recordsQuery = useMaintenanceRecords(vehicleId)
@@ -192,7 +195,11 @@ export function ExpensesPage() {
     if (!deletingPurchase) return
     setActionError(null)
     try {
-      await deletePartPurchase.mutateAsync(deletingPurchase)
+      if (deletingPurchase.offlineMutationId) {
+        await discardQueuedItem(deletingPurchase.offlineMutationId)
+      } else {
+        await deletePartPurchase.mutateAsync(deletingPurchase)
+      }
       setDeletingPurchase(null)
     } catch (err) {
       setActionError(getErrorMessage(err, 'Unable to delete self-purchased item.'))
@@ -659,6 +666,7 @@ export function ExpensesPage() {
                                       ? t.expenses.sourceWorkshop
                                       : t.expenses.sourceSelfPurchased}
                                   </Badge>
+                                  <PendingSyncBadge status={item.pendingSyncStatus} />
                                   <span className="font-medium text-foreground">{item.title}</span>
                                 </div>
                                 {item.brandOrPartNumber ? (
@@ -722,16 +730,18 @@ export function ExpensesPage() {
                                 ) : null}
                                 {item.originalPartPurchase ? (
                                   <>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      aria-label={t.expenses.editPart}
-                                      onClick={() =>
-                                        handleOpenEditPart(item.originalPartPurchase!)
-                                      }
-                                    >
-                                      <Pencil className="h-3.5 w-3.5" />
-                                    </Button>
+                                    {!item.originalPartPurchase.offlineMutationId ? (
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={t.expenses.editPart}
+                                        onClick={() =>
+                                          handleOpenEditPart(item.originalPartPurchase!)
+                                        }
+                                      >
+                                        <Pencil className="h-3.5 w-3.5" />
+                                      </Button>
+                                    ) : null}
                                     <Button
                                       variant="ghost"
                                       size="icon"
@@ -796,7 +806,12 @@ export function ExpensesPage() {
                                   </Badge>
                                 </td>
                                 <td className="py-3 pr-3">
-                                  <div className="font-medium text-foreground">{item.title}</div>
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="font-medium text-foreground">
+                                      {item.title}
+                                    </span>
+                                    <PendingSyncBadge status={item.pendingSyncStatus} />
+                                  </div>
                                   {item.brandOrPartNumber ? (
                                     <div className="text-xs text-muted-foreground">
                                       {item.brandOrPartNumber}
@@ -846,16 +861,18 @@ export function ExpensesPage() {
                                     ) : null}
                                     {item.originalPartPurchase ? (
                                       <>
-                                        <Button
-                                          variant="ghost"
-                                          size="icon"
-                                          aria-label={t.expenses.editPart}
-                                          onClick={() =>
-                                            handleOpenEditPart(item.originalPartPurchase!)
-                                          }
-                                        >
-                                          <Pencil className="h-3.5 w-3.5" />
-                                        </Button>
+                                        {!item.originalPartPurchase.offlineMutationId ? (
+                                          <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            aria-label={t.expenses.editPart}
+                                            onClick={() =>
+                                              handleOpenEditPart(item.originalPartPurchase!)
+                                            }
+                                          >
+                                            <Pencil className="h-3.5 w-3.5" />
+                                          </Button>
+                                        ) : null}
                                         <Button
                                           variant="ghost"
                                           size="icon"

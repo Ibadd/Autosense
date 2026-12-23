@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/useAuth'
 import {
@@ -16,6 +17,12 @@ import type {
   MaintenanceScheduleFormValues,
 } from '@/features/maintenance/schemas'
 import { odometerKeys } from '@/features/odometer/hooks'
+import { usePwa } from '@/features/pwa/usePwa'
+import {
+  isOfflineOrNetworkError,
+  mergePendingMaintenanceRecords,
+  PENDING_ID_PREFIX,
+} from '@/lib/pwa/offlineSyncQueue'
 import type { MaintenanceRecord } from '@/types/domain'
 
 export const maintenanceKeys = {
@@ -93,7 +100,8 @@ export function useDeleteMaintenanceSchedule(vehicleId: string) {
 
 export function useMaintenanceRecords(vehicleId: string | null) {
   const { user, isConfigured } = useAuth()
-  return useQuery({
+  const { syncQueue } = usePwa()
+  const query = useQuery({
     queryKey: vehicleId ? maintenanceKeys.records(vehicleId) : ['maintenance_records'],
     queryFn: () => {
       if (!vehicleId) return Promise.resolve([])
@@ -101,27 +109,87 @@ export function useMaintenanceRecords(vehicleId: string | null) {
     },
     enabled: Boolean(user && isConfigured && vehicleId),
   })
+
+  const mergedData = useMemo(
+    () => mergePendingMaintenanceRecords(query.data, syncQueue, vehicleId),
+    [query.data, syncQueue, vehicleId],
+  )
+
+  return {
+    ...query,
+    data: mergedData,
+  }
 }
 
 export function useCreateMaintenanceRecord(vehicleId: string) {
   const queryClient = useQueryClient()
   const { user } = useAuth()
+  const { isOnline, enqueueOfflineMutation } = usePwa()
 
   return useMutation({
-    mutationFn: ({
+    networkMode: 'always',
+    mutationFn: async ({
       values,
       receiptFile,
     }: {
       values: MaintenanceRecordFormValues
       receiptFile?: File | null
-    }) => {
+    }): Promise<MaintenanceRecord> => {
       if (!user) throw new Error('You must be signed in to record maintenance.')
-      return createMaintenanceRecord(user.id, vehicleId, values, receiptFile)
+
+      const enqueueLocal = async (): Promise<MaintenanceRecord> => {
+        const queued = await enqueueOfflineMutation({
+          userId: user.id,
+          vehicleId,
+          kind: 'maintenance_record_create',
+          payload: { values },
+          summaryLabel: values.title,
+        })
+        return {
+          id: `${PENDING_ID_PREFIX}${queued.id}`,
+          ownerId: user.id,
+          vehicleId,
+          maintenanceScheduleId: values.maintenanceScheduleId ?? null,
+          serviceDate: values.serviceDate,
+          odometerKm: values.odometerKm ?? null,
+          title: values.title,
+          category: values.category ?? null,
+          description: values.description ?? null,
+          workshopName: values.workshopName ?? null,
+          costAmount: values.costAmount ?? null,
+          currencyCode:
+            values.costAmount !== null
+              ? (values.currencyCode ?? 'USD')
+              : (values.currencyCode ?? null),
+          isCompleted: values.isCompleted,
+          receiptPath: null,
+          notes: values.notes ?? null,
+          createdAt: queued.createdAt,
+          updatedAt: queued.createdAt,
+          pendingSyncStatus: queued.status,
+          offlineMutationId: queued.id,
+        }
+      }
+
+      if (!isOnline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        return enqueueLocal()
+      }
+
+      try {
+        return await createMaintenanceRecord(user.id, vehicleId, values, receiptFile)
+      } catch (err) {
+        if (isOfflineOrNetworkError(err) && !receiptFile) {
+          return enqueueLocal()
+        }
+        throw err
+      }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: maintenanceKeys.records(vehicleId) })
-      queryClient.invalidateQueries({ queryKey: maintenanceKeys.schedules(vehicleId) })
-      queryClient.invalidateQueries({ queryKey: odometerKeys.byVehicle(vehicleId) })
+    onSuccess: (created) => {
+      if (!created.pendingSyncStatus) {
+        queryClient.invalidateQueries({ queryKey: maintenanceKeys.records(vehicleId) })
+        queryClient.invalidateQueries({ queryKey: maintenanceKeys.schedules(vehicleId) })
+        queryClient.invalidateQueries({ queryKey: odometerKeys.byVehicle(vehicleId) })
+      }
     },
   })
 }

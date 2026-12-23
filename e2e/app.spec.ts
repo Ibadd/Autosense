@@ -183,3 +183,148 @@ test.describe('AutoSense Mobile Layout (375x812)', () => {
     expect(pageErrors).toEqual([])
   })
 })
+
+test.describe('AutoSense Offline Write & Sync Queue', () => {
+  test('queues odometer, service record, and self-purchased part offline then auto-syncs cleanly when back online', async ({
+    page,
+    context,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chromium', 'Desktop offline write E2E flow')
+
+    const pageErrors: Error[] = []
+    page.on('pageerror', (err) => pageErrors.push(err))
+
+    const mock = await setupSupabaseMocks(page)
+    await signInWithMockAccount(page)
+
+    // Wait for dashboard data to hydrate & visit Expenses once so its lazy chunk and cache are hydrated offline
+    await expect(page.getByRole('heading', { level: 1, name: /Civic RS/i })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(page.getByText('24,500 km').first()).toBeVisible()
+
+    const primaryNav = page.getByRole('navigation', { name: 'Primary' })
+    await primaryNav.getByRole('link', { name: 'Expenses' }).click()
+    await expect(page).toHaveURL(/\/expenses$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Expenses' })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(page.getByRole('cell', { name: /Bosch Aerotwin Wiper Blade/i })).toBeVisible()
+
+    await primaryNav.getByRole('link', { name: 'Dashboard' }).click()
+    await expect(page).toHaveURL(/\/dashboard$/)
+    await expect(page.getByRole('heading', { level: 1, name: /Civic RS/i })).toBeVisible()
+
+    // Go offline
+    await context.setOffline(true)
+    await expect(page.getByText(/You are offline/i)).toBeVisible()
+
+    const sidebarQueue = page.locator('aside [data-testid="sync-queue-sidebar"]')
+
+    // 1. Log Odometer offline
+    await page.getByRole('button', { name: 'Update Odometer' }).first().click()
+    await expect(page.getByText(/saved locally on this device/i)).toBeVisible()
+    await page.getByLabel('Odometer (km)').fill('25200')
+    await page.getByLabel('Notes').fill('Basement garage log')
+    await page.getByRole('button', { name: 'Save Reading' }).click()
+
+    // Optimistic entry appears with Pending sync badge & sidebar queue indicator shows 1 waiting
+    await expect(page.getByText('25,200 km').first()).toBeVisible()
+    await expect(page.locator('table').getByText('Pending sync').first()).toBeVisible()
+    await expect(sidebarQueue.getByText('1 waiting to sync')).toBeVisible()
+    await expect(sidebarQueue.getByRole('button', { name: 'Sync Now' })).toBeDisabled()
+
+    // 2. Log Service Record offline and verify receipt upload is disabled with explanation
+    await page.getByRole('button', { name: 'Log Service' }).first().click()
+    await expect(page.getByLabel(/Receipt/i)).toBeDisabled()
+    await expect(page.getByText(/Receipt photo upload is disabled offline/i)).toBeVisible()
+    await page.getByLabel(/Maintenance Item \/ Title/i).fill('Offline Oil Top-Up')
+    await page.getByLabel(/Item \/ Record Cost/i).fill('250000')
+    await page.getByLabel('Odometer at Service (km)').fill('25250')
+    await page.getByRole('button', { name: 'Save Service Record' }).click()
+
+    await expect(page.getByText('Offline Oil Top-Up').first()).toBeVisible()
+    await expect(sidebarQueue.getByText('2 waiting to sync')).toBeVisible()
+
+    // 3. Navigate to Expenses and log a Self-Purchased Part offline
+    await primaryNav.getByRole('link', { name: 'Expenses' }).click()
+    await expect(page).toHaveURL(/\/expenses$/)
+
+    await page.getByRole('button', { name: /Add Self-Purchased Part/i }).click()
+    await expect(page.getByLabel(/Receipt/i)).toBeDisabled()
+    await expect(page.getByText(/Receipt photo upload is disabled offline/i)).toBeVisible()
+    await page.getByLabel('Item Name').fill('Offline Cabin Filter')
+    await page.getByLabel('Unit Price').fill('120000')
+    await page.getByRole('button', { name: 'Save Purchase' }).click()
+
+    await expect(page.getByRole('cell', { name: /Offline Cabin Filter/i })).toBeVisible()
+    await expect(sidebarQueue.getByText('3 waiting to sync')).toBeVisible()
+
+    // Zero Supabase POSTs happened while offline
+    expect(mock.postCounts).toEqual({
+      odometer_readings: 0,
+      maintenance_records: 0,
+      part_purchases: 0,
+    })
+
+    // Go back online -> auto-sync flushes FIFO once per item
+    await context.setOffline(false)
+
+    // Wait for queue indicator and Pending sync badges to disappear after auto-sync
+    await expect(sidebarQueue).toHaveCount(0, { timeout: 10_000 })
+    await expect(page.getByText('Pending sync')).toHaveCount(0, { timeout: 10_000 })
+
+    // Verify exact POST counts (no duplicate inserts; maintenance record had syncOdometer=true -> +1 odometer_readings)
+    expect(mock.postCounts).toEqual({
+      odometer_readings: 2,
+      maintenance_records: 1,
+      part_purchases: 1,
+    })
+
+    // Official synced records remain visible on Expenses and Dashboard
+    await expect(page.getByRole('cell', { name: /Offline Cabin Filter/i })).toBeVisible()
+    await expect(page.getByRole('cell', { name: /Offline Oil Top-Up/i })).toBeVisible()
+
+    await primaryNav.getByRole('link', { name: 'Dashboard' }).click()
+    await expect(page.getByText('25,250 km').first()).toBeVisible()
+    await expect(page.getByText('Pending sync')).toHaveCount(0)
+
+    expect(pageErrors).toEqual([])
+  })
+
+  test('renders mobile offline sync strip cleanly without horizontal overflow at 375x812', async ({
+    page,
+    context,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-chromium', 'Mobile-only offline sync strip check')
+
+    const pageErrors: Error[] = []
+    page.on('pageerror', (err) => pageErrors.push(err))
+
+    await setupSupabaseMocks(page)
+    await signInWithMockAccount(page)
+
+    await expect(page.getByRole('heading', { level: 1, name: /Civic RS/i })).toBeVisible({
+      timeout: 15_000,
+    })
+
+    await context.setOffline(true)
+    await page.getByRole('button', { name: 'Update Odometer' }).first().click()
+    await page.getByLabel('Odometer (km)').fill('25300')
+    await page.getByRole('button', { name: 'Save Reading' }).click()
+
+    const mobileQueue = page.getByTestId('sync-queue-mobile')
+    await expect(mobileQueue.getByText('1 waiting to sync')).toBeVisible()
+    await expect(mobileQueue.getByRole('button', { name: 'Sync Now' })).toBeVisible()
+
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }))
+    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth)
+
+    await context.setOffline(false)
+    await expect(mobileQueue).toHaveCount(0, { timeout: 10_000 })
+    expect(pageErrors).toEqual([])
+  })
+})

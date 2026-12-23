@@ -17,6 +17,7 @@ import {
 } from '@/features/maintenance/schemas'
 import { validateOdometerChronology } from '@/features/odometer/validation'
 import { useLanguage } from '@/features/preferences/useLanguage'
+import { usePwa } from '@/features/pwa/usePwa'
 import { getErrorMessage } from '@/lib/errors'
 import { getTodayIsoDate } from '@/lib/format'
 import type {
@@ -78,6 +79,7 @@ function RecordFormContent({
 }: Omit<RecordFormDialogProps, 'open'>) {
   const isEditing = Boolean(editingRecord)
   const { t } = useLanguage()
+  const { isOnline } = usePwa()
   const [serverError, setServerError] = useState<string | null>(null)
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
   const [receiptError, setReceiptError] = useState<string | null>(null)
@@ -146,7 +148,7 @@ function RecordFormContent({
     try {
       await onSubmit({
         values,
-        receiptFile,
+        receiptFile: isOnline ? receiptFile : null,
         removeExistingReceipt,
       })
       onClose()
@@ -157,6 +159,12 @@ function RecordFormContent({
 
   return (
     <>
+      {!isOnline && !isEditing ? (
+        <Alert variant="info" className="mb-4">
+          {t.pwa.offlineWriteNotice}
+        </Alert>
+      ) : null}
+
       {serverError ? (
         <Alert variant="destructive" className="mb-4">
           {serverError}
@@ -281,8 +289,14 @@ function RecordFormContent({
             id="rec-receipt"
             type="file"
             accept="image/jpeg,image/png,image/webp,application/pdf"
+            disabled={!isOnline}
             onChange={handleFileChange}
           />
+          {!isOnline ? (
+            <p className="text-xs text-status-soon-foreground rounded-lg border border-status-soon-foreground/15 bg-status-soon/70 px-3 py-2">
+              {t.pwa.offlineReceiptDisabledHint}
+            </p>
+          ) : null}
           {receiptError ? <p className="text-xs text-destructive">{receiptError}</p> : null}
           {editingRecord?.receiptPath && !removeExistingReceipt && !receiptFile ? (
             <div className="flex items-center justify-between rounded-md bg-muted px-3 py-2 text-xs">

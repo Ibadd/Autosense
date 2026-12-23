@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { RefreshCw, WifiOff, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useLanguage } from '@/features/preferences/useLanguage'
+import { SyncQueueStatus } from '@/features/pwa/SyncQueueStatus'
 import { usePwa } from '@/features/pwa/usePwa'
 
 export function PwaStatusBanners() {
@@ -21,6 +22,8 @@ export function PwaStatusBanners() {
           <span>{t.pwa.offlineBanner}</span>
         </div>
       ) : null}
+
+      <SyncQueueStatus variant="mobile-strip" />
 
       {updateAvailable && !dismissedUpdate ? (
         <div

@@ -49,6 +49,7 @@ import {
 } from '@/features/odometer/validation'
 import { usePartPurchases } from '@/features/part-purchases/hooks'
 import { useLanguage } from '@/features/preferences/useLanguage'
+import { PendingSyncBadge } from '@/features/pwa/PendingSyncBadge'
 import { useUserProfile } from '@/features/settings/hooks'
 import { useCreateVehicle } from '@/features/vehicles/hooks'
 import type { VehicleFormValues } from '@/features/vehicles/schemas'
@@ -565,7 +566,10 @@ export function DashboardPage() {
                   <li key={record.id} className="py-2.5 first:pt-0 last:pb-0">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate font-medium text-foreground">{record.title}</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="truncate font-medium text-foreground">{record.title}</p>
+                          <PendingSyncBadge status={record.pendingSyncStatus} />
+                        </div>
                         <p className="text-xs text-muted-foreground tabular-nums">
                           {formatDate(record.serviceDate, language)}
                           {record.odometerKm !== null

@@ -24,6 +24,7 @@ import { useAuth } from '@/features/auth/useAuth'
 import { useLanguage } from '@/features/preferences/useLanguage'
 import { useTheme } from '@/features/preferences/useTheme'
 import { PwaStatusBanners } from '@/features/pwa/PwaStatusBanners'
+import { SyncQueueStatus } from '@/features/pwa/SyncQueueStatus'
 import { usePwa } from '@/features/pwa/usePwa'
 import { ReminderBell } from '@/features/reminders/ReminderBell'
 import { useActiveVehicle } from '@/features/vehicles/useActiveVehicle'
@@ -186,6 +187,7 @@ export function AppShell() {
           </div>
           <Separator className="bg-[var(--cb-line)]" />
           <div className="space-y-2 p-4">
+            <SyncQueueStatus variant="sidebar" />
             {canInstall ? (
               <Button
                 variant="secondary"
@@ -250,6 +252,7 @@ export function AppShell() {
             </div>
             <Separator className="bg-[var(--cb-line)]" />
             <div className="space-y-2 p-4">
+              <SyncQueueStatus variant="sidebar" />
               {canInstall ? (
                 <Button
                   variant="secondary"

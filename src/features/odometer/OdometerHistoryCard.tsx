@@ -17,6 +17,8 @@ import {
   type OdometerFormValues,
 } from '@/features/odometer/validation'
 import { useLanguage } from '@/features/preferences/useLanguage'
+import { PendingSyncBadge } from '@/features/pwa/PendingSyncBadge'
+import { usePwa } from '@/features/pwa/usePwa'
 import { getErrorMessage } from '@/lib/errors'
 import { formatDate, formatOdometer } from '@/lib/format'
 import type { OdometerReading } from '@/types/domain'
@@ -28,6 +30,7 @@ interface OdometerHistoryCardProps {
 
 export function OdometerHistoryCard({ vehicleId, limit }: OdometerHistoryCardProps) {
   const { language, t } = useLanguage()
+  const { discardQueuedItem } = usePwa()
   const readingsQuery = useOdometerReadings(vehicleId)
   const readings = readingsQuery.data ?? []
   const { isLoading, error } = readingsQuery
@@ -62,11 +65,15 @@ export function OdometerHistoryCard({ vehicleId, limit }: OdometerHistoryCardPro
     }
   }
 
-  const handleDelete = async (readingId: string) => {
+  const handleDelete = async (reading: OdometerReading) => {
     setDeleteError(null)
-    setDeletingId(readingId)
+    setDeletingId(reading.id)
     try {
-      await deleteReading.mutateAsync(readingId)
+      if (reading.offlineMutationId) {
+        await discardQueuedItem(reading.offlineMutationId)
+      } else {
+        await deleteReading.mutateAsync(reading.id)
+      }
     } catch (err) {
       setDeleteError(getErrorMessage(err, 'Unable to delete odometer reading.'))
     } finally {
@@ -135,6 +142,7 @@ export function OdometerHistoryCard({ vehicleId, limit }: OdometerHistoryCardPro
                           {formatOdometer(reading.odometerKm, language)}
                         </span>
                         <Badge variant="secondary">{reading.source.replace('_', ' ')}</Badge>
+                        <PendingSyncBadge status={reading.pendingSyncStatus} />
                       </div>
                       <p className="text-xs text-muted-foreground tabular-nums">
                         {formatDate(reading.readingDate, language)}
@@ -144,20 +152,22 @@ export function OdometerHistoryCard({ vehicleId, limit }: OdometerHistoryCardPro
                       ) : null}
                     </div>
                     <div className="inline-flex shrink-0 items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`${t.common.edit} ${formatDate(reading.readingDate, language)}`}
-                        onClick={() => openEdit(reading)}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
+                      {!reading.offlineMutationId ? (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`${t.common.edit} ${formatDate(reading.readingDate, language)}`}
+                          onClick={() => openEdit(reading)}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                      ) : null}
                       <Button
                         variant="ghost"
                         size="icon"
                         aria-label={`${t.common.delete} ${formatDate(reading.readingDate, language)}`}
                         disabled={deletingId === reading.id}
-                        onClick={() => handleDelete(reading.id)}
+                        onClick={() => void handleDelete(reading)}
                       >
                         <Trash2 className="h-3.5 w-3.5 text-destructive" />
                       </Button>
@@ -191,27 +201,32 @@ export function OdometerHistoryCard({ vehicleId, limit }: OdometerHistoryCardPro
                           {formatOdometer(reading.odometerKm, language)}
                         </td>
                         <td className="py-2.5 pr-4 whitespace-nowrap">
-                          <Badge variant="secondary">{reading.source.replace('_', ' ')}</Badge>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge variant="secondary">{reading.source.replace('_', ' ')}</Badge>
+                            <PendingSyncBadge status={reading.pendingSyncStatus} />
+                          </div>
                         </td>
                         <td className="py-2.5 pr-4 text-muted-foreground">
                           {reading.notes ?? '—'}
                         </td>
                         <td className="py-2.5 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`${t.common.edit} ${formatDate(reading.readingDate, language)}`}
-                              onClick={() => openEdit(reading)}
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
+                            {!reading.offlineMutationId ? (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`${t.common.edit} ${formatDate(reading.readingDate, language)}`}
+                                onClick={() => openEdit(reading)}
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                            ) : null}
                             <Button
                               variant="ghost"
                               size="icon"
                               aria-label={`${t.common.delete} ${formatDate(reading.readingDate, language)}`}
                               disabled={deletingId === reading.id}
-                              onClick={() => handleDelete(reading.id)}
+                              onClick={() => void handleDelete(reading)}
                             >
                               <Trash2 className="h-3.5 w-3.5 text-destructive" />
                             </Button>

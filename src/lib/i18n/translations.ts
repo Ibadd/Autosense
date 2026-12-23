@@ -812,7 +812,7 @@ export const translations = {
     },
     pwa: {
       offlineBanner:
-        'You are offline — viewing cached vehicle records. Saving changes and AI features require an internet connection.',
+        'You are offline — viewing cached records. New odometer, service, and part entries will be queued locally and synced automatically when online.',
       updateReadyTitle: 'Update available',
       updateReadyDesc: 'A newer version of AutoSense is ready to load.',
       reloadBtn: 'Reload',
@@ -840,6 +840,24 @@ export const translations = {
       cacheClearedNotice: 'Offline cache cleared from this device.',
       checkUpdatesBtn: 'Check for Updates',
       upToDateNotice: 'You are already running the latest version of AutoSense.',
+      pendingSyncBadge: 'Pending sync',
+      syncFailedBadge: 'Sync failed',
+      syncQueueTitle: 'Offline Sync Queue',
+      syncQueuePendingSummary: '{count} waiting to sync',
+      syncQueueFailedSummary: '{count} failed to sync',
+      syncQueueSyncingSummary: 'Syncing {count} item(s)...',
+      syncNowBtn: 'Sync Now',
+      syncingBtn: 'Syncing...',
+      retryItemBtn: 'Retry',
+      discardItemBtn: 'Remove',
+      toggleQueueDetails: 'Toggle sync queue details',
+      queueKindOdometer: 'Odometer',
+      queueKindService: 'Service',
+      queueKindPart: 'Spare Part',
+      offlineWriteNotice:
+        'You are offline. This entry will be saved locally on this device and synced automatically once you reconnect.',
+      offlineReceiptDisabledHint:
+        'Offline mode: Receipt photo upload is disabled offline. Your text entry can still be saved offline, and you can attach the receipt photo later when back online.',
     },
   },
   id: {
@@ -1651,7 +1669,7 @@ export const translations = {
     },
     pwa: {
       offlineBanner:
-        'Anda sedang offline — menampilkan data kendaraan tersimpan. Menyimpan perubahan dan fitur AI memerlukan koneksi internet.',
+        'Anda sedang offline — menampilkan data tersimpan. Catatan odometer, servis, dan spare part baru akan diantrekan lokal dan disinkronkan otomatis saat online.',
       updateReadyTitle: 'Pembaruan tersedia',
       updateReadyDesc: 'Versi terbaru AutoSense siap dimuat.',
       reloadBtn: 'Muat Ulang',
@@ -1679,6 +1697,24 @@ export const translations = {
       cacheClearedNotice: 'Cache offline dihapus dari perangkat ini.',
       checkUpdatesBtn: 'Cek Pembaruan',
       upToDateNotice: 'Anda sudah menggunakan versi terbaru AutoSense.',
+      pendingSyncBadge: 'Menunggu sinkronisasi',
+      syncFailedBadge: 'Gagal sinkronisasi',
+      syncQueueTitle: 'Antrean Sinkronisasi Offline',
+      syncQueuePendingSummary: '{count} menunggu sinkronisasi',
+      syncQueueFailedSummary: '{count} gagal disinkronkan',
+      syncQueueSyncingSummary: 'Menyinkronkan {count} item...',
+      syncNowBtn: 'Sinkronkan Sekarang',
+      syncingBtn: 'Menyinkronkan...',
+      retryItemBtn: 'Coba Lagi',
+      discardItemBtn: 'Hapus',
+      toggleQueueDetails: 'Tampilkan atau sembunyikan detail antrean sinkronisasi',
+      queueKindOdometer: 'Odometer',
+      queueKindService: 'Servis',
+      queueKindPart: 'Spare Part',
+      offlineWriteNotice:
+        'Anda sedang offline. Catatan ini akan disimpan secara lokal di perangkat dan disinkronkan otomatis saat kembali online.',
+      offlineReceiptDisabledHint:
+        'Mode offline: Unggah foto struk dinonaktifkan saat offline. Catatan teks tetap bisa disimpan offline, dan foto struk dapat ditambahkan nanti saat kembali online.',
     },
   },
 } as const

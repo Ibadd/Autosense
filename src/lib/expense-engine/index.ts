@@ -1,4 +1,8 @@
-import type { MaintenanceRecord, PartPurchase } from '@/types/domain'
+import type {
+  MaintenanceRecord,
+  OfflineMutationStatus,
+  PartPurchase,
+} from '@/types/domain'
 
 export type ExpenseSource = 'workshop' | 'self_purchased'
 export type ExpenseSourceFilter = 'all' | ExpenseSource
@@ -20,6 +24,8 @@ export interface UnifiedExpenseItem {
   receiptPath: string | null
   linkedServiceRecordId?: string | null
   createdAt: string
+  pendingSyncStatus?: OfflineMutationStatus
+  offlineMutationId?: string
   originalRecord?: MaintenanceRecord
   originalPartPurchase?: PartPurchase
 }
@@ -207,6 +213,8 @@ export function buildUnifiedExpenses(
     description: record.description,
     receiptPath: record.receiptPath,
     createdAt: record.createdAt,
+    pendingSyncStatus: record.pendingSyncStatus,
+    offlineMutationId: record.offlineMutationId,
     originalRecord: record,
   }))
 
@@ -226,6 +234,8 @@ export function buildUnifiedExpenses(
     receiptPath: purchase.receiptUrl,
     linkedServiceRecordId: purchase.linkedServiceRecordId,
     createdAt: purchase.createdAt,
+    pendingSyncStatus: purchase.pendingSyncStatus,
+    offlineMutationId: purchase.offlineMutationId,
     originalPartPurchase: purchase,
   }))
 

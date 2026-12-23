@@ -9,6 +9,7 @@ const ALLOWED_QUERY_ROOTS = new Set([
   'maintenance_schedules',
   'maintenance_records',
   'part_purchases',
+  'odometer',
   'odometer_readings',
   'user_profile',
   'obd_import_sessions',

@@ -16,6 +16,7 @@ import {
   type PartPurchaseFormValues,
 } from '@/features/part-purchases/schemas'
 import { useLanguage } from '@/features/preferences/useLanguage'
+import { usePwa } from '@/features/pwa/usePwa'
 import { getErrorMessage } from '@/lib/errors'
 import { formatDate, getTodayIsoDate } from '@/lib/format'
 import type { MaintenanceRecord, PartPurchase } from '@/types/domain'
@@ -61,6 +62,7 @@ function PartPurchaseFormContent({
 }: Omit<PartPurchaseFormDialogProps, 'open'>) {
   const isEditing = Boolean(editingPurchase)
   const { language, t } = useLanguage()
+  const { isOnline } = usePwa()
   const [serverError, setServerError] = useState<string | null>(null)
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
   const [receiptError, setReceiptError] = useState<string | null>(null)
@@ -113,7 +115,7 @@ function PartPurchaseFormContent({
     try {
       await onSubmit({
         values,
-        receiptFile,
+        receiptFile: isOnline ? receiptFile : null,
         removeExistingReceipt,
       })
       onClose()
@@ -124,6 +126,12 @@ function PartPurchaseFormContent({
 
   return (
     <>
+      {!isOnline && !isEditing ? (
+        <Alert variant="info" className="mb-4">
+          {t.pwa.offlineWriteNotice}
+        </Alert>
+      ) : null}
+
       {serverError ? (
         <Alert variant="destructive" className="mb-4">
           {serverError}
@@ -253,12 +261,14 @@ function PartPurchaseFormContent({
           <Label htmlFor="part-linked-service">{t.expenses.linkedServiceLabel}</Label>
           <Select id="part-linked-service" {...register('linkedServiceRecordId')}>
             <option value="">{t.expenses.linkedServiceNone}</option>
-            {maintenanceRecords.map((rec) => (
-              <option key={rec.id} value={rec.id}>
-                {formatDate(rec.serviceDate, language)} · {rec.title}
-                {rec.workshopName ? ` (${rec.workshopName})` : ''}
-              </option>
-            ))}
+            {maintenanceRecords
+              .filter((rec) => !rec.offlineMutationId)
+              .map((rec) => (
+                <option key={rec.id} value={rec.id}>
+                  {formatDate(rec.serviceDate, language)} · {rec.title}
+                  {rec.workshopName ? ` (${rec.workshopName})` : ''}
+                </option>
+              ))}
           </Select>
           <p className="text-xs text-muted-foreground">{t.expenses.linkedServiceHint}</p>
         </div>
@@ -274,8 +284,14 @@ function PartPurchaseFormContent({
             id="part-receipt"
             type="file"
             accept="image/jpeg,image/png,image/webp,application/pdf"
+            disabled={!isOnline}
             onChange={handleFileChange}
           />
+          {!isOnline ? (
+            <p className="text-xs text-status-soon-foreground rounded-lg border border-status-soon-foreground/15 bg-status-soon/70 px-3 py-2">
+              {t.pwa.offlineReceiptDisabledHint}
+            </p>
+          ) : null}
           {receiptError ? <p className="text-xs text-destructive">{receiptError}</p> : null}
           {editingPurchase?.receiptUrl && !removeExistingReceipt && !receiptFile ? (
             <div className="flex items-center justify-between rounded-md bg-muted px-3 py-2 text-xs">

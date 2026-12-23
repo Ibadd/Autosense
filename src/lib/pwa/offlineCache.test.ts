@@ -16,6 +16,7 @@ describe('PWA user-scoped offline query cache', () => {
 
   it('allowlists only safe vehicle/maintenance read query keys', () => {
     expect(isCacheableQueryKey(['vehicles'])).toBe(true)
+    expect(isCacheableQueryKey(['odometer', 'v-1'])).toBe(true)
     expect(isCacheableQueryKey(['maintenance_schedules', 'v-1'])).toBe(true)
     expect(isCacheableQueryKey(['part_purchases', 'v-1'])).toBe(true)
     expect(isCacheableQueryKey(['diagnostic_sessions', 'v-1'])).toBe(true)
