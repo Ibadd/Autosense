@@ -289,69 +289,71 @@ export function AppShell() {
 
       {/* Main content area */}
       <div className="relative z-10 flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--cb-line)] bg-[var(--cb-glass-2)] px-3 backdrop-blur-md sm:h-16 sm:gap-3 sm:px-5 lg:px-8">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 shrink-0 lg:hidden"
-              aria-label={t.common.openNav}
-              onClick={() => setMobileMenuOpen(true)}
-            >
-              <Menu className="h-5 w-5" />
-            </Button>
-            <span className="truncate text-sm font-semibold tracking-tight lg:hidden">
-              {env.appName}
-            </span>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <Car className="hidden h-4 w-4 text-muted-foreground sm:block" aria-hidden="true" />
-            {vehicles.length > 0 ? (
-              <Select
-                aria-label={t.common.activeVehicle}
-                className="h-8 w-28 rounded-full px-3 text-xs sm:w-52 sm:text-sm"
-                value={activeVehicle?.id ?? ''}
-                onChange={(event) => setActiveVehicleId(event.target.value || null)}
+        <div className="cb-topbar-shell sticky top-0 z-30 lg:pt-3 lg:pr-3 lg:pl-0">
+          <header className="cb-topbar flex h-14 items-center justify-between gap-2 border-b border-[var(--cb-line)] bg-[var(--cb-glass-2)] px-3 backdrop-blur-md sm:h-16 sm:gap-3 sm:px-5 lg:h-16 lg:rounded-[22px] lg:border-b-0 lg:px-6">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 shrink-0 lg:hidden"
+                aria-label={t.common.openNav}
+                onClick={() => setMobileMenuOpen(true)}
               >
-                {vehicles.map((vehicle) => (
-                  <option key={vehicle.id} value={vehicle.id}>
-                    {formatVehicleTitle(vehicle)}
-                  </option>
-                ))}
-              </Select>
-            ) : (
-              <span className="hidden text-xs text-muted-foreground sm:inline">
-                {t.common.noActiveVehicle}
+                <Menu className="h-5 w-5" />
+              </Button>
+              <span className="truncate text-sm font-semibold tracking-tight lg:hidden">
+                {env.appName}
               </span>
-            )}
+            </div>
 
-            <ReminderBell />
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <Car className="hidden h-4 w-4 text-muted-foreground sm:block" aria-hidden="true" />
+              {vehicles.length > 0 ? (
+                <Select
+                  aria-label={t.common.activeVehicle}
+                  className="h-8 w-28 rounded-full px-3 text-xs sm:w-52 sm:text-sm"
+                  value={activeVehicle?.id ?? ''}
+                  onChange={(event) => setActiveVehicleId(event.target.value || null)}
+                >
+                  {vehicles.map((vehicle) => (
+                    <option key={vehicle.id} value={vehicle.id}>
+                      {formatVehicleTitle(vehicle)}
+                    </option>
+                  ))}
+                </Select>
+              ) : (
+                <span className="hidden text-xs text-muted-foreground sm:inline">
+                  {t.common.noActiveVehicle}
+                </span>
+              )}
 
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 px-2.5 text-xs"
-              aria-label={t.common.switchLanguage}
-              title={t.common.switchLanguage}
-              onClick={toggleLanguage}
-            >
-              <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{language === 'en' ? 'EN' : 'ID'}</span>
-            </Button>
+              <ReminderBell />
 
-            <ThemeRevealToggle
-              theme={resolvedTheme}
-              onThemeChange={setTheme}
-              switchToLightLabel={t.common.switchToLight}
-              switchToDarkLabel={t.common.switchToDark}
-            />
-          </div>
-        </header>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 px-2.5 text-xs"
+                aria-label={t.common.switchLanguage}
+                title={t.common.switchLanguage}
+                onClick={toggleLanguage}
+              >
+                <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{language === 'en' ? 'EN' : 'ID'}</span>
+              </Button>
+
+              <ThemeRevealToggle
+                theme={resolvedTheme}
+                onThemeChange={setTheme}
+                switchToLightLabel={t.common.switchToLight}
+                switchToDarkLabel={t.common.switchToDark}
+              />
+            </div>
+          </header>
+        </div>
 
         <PwaStatusBanners />
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-28 sm:px-6 sm:pt-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-28 sm:px-6 sm:pt-6 lg:px-8 lg:pt-6 lg:pb-8">
           <AnimatedOutlet />
         </main>
 
