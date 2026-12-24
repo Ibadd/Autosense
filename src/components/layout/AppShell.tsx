@@ -289,8 +289,8 @@ export function AppShell() {
 
       {/* Main content area */}
       <div className="relative z-10 flex min-h-screen min-w-0 flex-1 flex-col">
-        <div className="cb-topbar-shell sticky top-0 z-30 lg:pt-3 lg:pr-3 lg:pl-0">
-          <header className="cb-topbar flex h-14 items-center justify-between gap-2 border-b border-[var(--cb-line)] bg-[var(--cb-glass-2)] px-3 backdrop-blur-md sm:h-16 sm:gap-3 sm:px-5 lg:h-16 lg:rounded-[22px] lg:border-b-0 lg:px-6">
+        <div className="pointer-events-none sticky top-0 z-30 bg-transparent lg:pt-3 lg:pr-3 lg:pl-0">
+          <header className="cb-topbar pointer-events-auto flex h-14 items-center justify-between gap-2 border-b border-[var(--cb-line)] bg-[var(--cb-glass-2)] px-3 backdrop-blur-md sm:h-16 sm:gap-3 sm:px-5 lg:h-16 lg:rounded-[22px] lg:border-b-0 lg:px-6">
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <Button
                 variant="ghost"
